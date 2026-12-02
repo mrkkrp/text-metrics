@@ -6,9 +6,10 @@ module Main (main) where
 import Data.Ratio
 import Data.Text (Text)
 import Data.Text qualified as T
-import Data.Text.Metrics
 import Test.Hspec
 import Test.QuickCheck
+
+import Data.Text.Metrics
 
 instance Arbitrary Text where
   arbitrary = T.pack <$> arbitrary
@@ -106,7 +107,11 @@ spec = do
     testPair jaroWinkler "a😀c" "abc" (4 % 5)
     testPair jaroWinkler "" "" (0 % 1)
     testPair jaroWinkler "aaaaaaaaaab" "aaaaaaaaaa" (54 % 55)
-    testPair jaroWinkler "aaaaaaaaaaaaaaaaaaaab" "aaaaaaaaaaaaaaaaaaaa" (104 % 105)
+    testPair
+      jaroWinkler
+      "aaaaaaaaaaaaaaaaaaaab"
+      "aaaaaaaaaaaaaaaaaaaa"
+      (104 % 105)
   describe "overlap" $ do
     testSwap overlap
     testPair overlap "fly" "butterfly" (1 % 1)

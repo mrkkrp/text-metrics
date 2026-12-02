@@ -4,6 +4,7 @@ import Control.DeepSeq
 import Criterion.Main
 import Data.Text (Text)
 import Data.Text qualified as T
+
 import Data.Text.Metrics
 
 main :: IO ()
@@ -21,10 +22,11 @@ main =
     ]
 
 -- | Produce benchmark group to test.
-btmetric :: (NFData a) => String -> (Text -> Text -> a) -> Benchmark
+btmetric :: NFData a => String -> (Text -> Text -> a) -> Benchmark
 btmetric name f = bgroup name (bs <$> stdSeries)
   where
-    bs n = env (return (testData n, testData n)) (bench (show n) . nf (uncurry f))
+    bs n =
+      env (return (testData n, testData n)) (bench (show n) . nf (uncurry f))
 
 -- | The series of lengths to try with every function as part of 'btmetric'.
 stdSeries :: [Int]

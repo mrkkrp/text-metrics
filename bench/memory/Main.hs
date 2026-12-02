@@ -4,8 +4,9 @@ import Control.DeepSeq
 import Control.Monad
 import Data.Text (Text)
 import Data.Text qualified as T
-import Data.Text.Metrics
 import Weigh
+
+import Data.Text.Metrics
 
 main :: IO ()
 main = mainWith $ do
@@ -22,7 +23,7 @@ main = mainWith $ do
 
 -- | Perform a series to measurements with the same metric function.
 bmetric ::
-  (NFData a) =>
+  NFData a =>
   -- | Name of the benchmark group
   String ->
   -- | The function to benchmark
