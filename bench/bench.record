@@ -1,0 +1,163 @@
+# The benchmark record. Run with LYNCEUS_ACCEPT=1 to overwrite.
+#
+# compiler    The compiler the benchmarks were built with, which what
+#             they allocate depends on.
+# processor   The processor the instructions were counted on, which
+#             how many there are depends on, or none.
+#
+# Every other line is a benchmark:
+#
+# group         The group of the benchmark.
+# allocated     The bytes it allocates.
+# instructions  The instructions it retires in user space, or - where
+#               they were not counted.
+# benchmark     The name of the benchmark.
+
+compiler ghc 9.14.2
+processor AMD Ryzen AI 9 HX 370 w/ Radeon 890M
+
+# group                     allocated  instructions  benchmark
+damerauLevenshtein            1296000     155089292  Cyrillic
+damerauLevenshtein             888000      62232445  Japanese and emoji
+damerauLevenshtein             912000      54817446  disjoint
+damerauLevenshtein             216000        321885  empty
+damerauLevenshtein             232000        521780  empty first
+damerauLevenshtein             232000        536780  empty second
+damerauLevenshtein            1320000     147905294  equal
+damerauLevenshtein            1416000     161334293  insertions and deletions
+damerauLevenshtein             336000     143821602  large alphabet
+damerauLevenshtein             448800     241721308  long
+damerauLevenshtein             465600     260785461  long disjoint
+damerauLevenshtein             336000        942238  single character
+damerauLevenshtein            1320000     147865291  substitutions
+damerauLevenshtein            1320000     147898291  transpositions
+damerauLevenshtein             448800       6928085  word first
+damerauLevenshtein              40800       7693312  word second
+damerauLevenshteinNorm        3504000     266852283  Cyrillic
+damerauLevenshteinNorm        2800000     104125431  Japanese and emoji
+damerauLevenshteinNorm        2568000      99529398  disjoint
+damerauLevenshteinNorm         312000        391362  empty
+damerauLevenshteinNorm        1256000       3476711  empty first
+damerauLevenshteinNorm        1256000       3501693  empty second
+damerauLevenshteinNorm        2456000     263067914  equal
+damerauLevenshteinNorm        3984000     291442746  insertions and deletions
+damerauLevenshteinNorm         746400     245321476  large alphabet
+damerauLevenshteinNorm        1011200     434356097  long
+damerauLevenshteinNorm        1005600     469220579  long disjoint
+damerauLevenshteinNorm        1504000       4203544  single character
+damerauLevenshteinNorm        3888000     267495696  substitutions
+damerauLevenshteinNorm        3664000     266806330  transpositions
+damerauLevenshteinNorm         580800      11339046  word first
+damerauLevenshteinNorm         580800      14460594  word second
+hamming                        232000       3401849  Cyrillic
+hamming                        232000       2735849  Japanese and emoji
+hamming                        232000       1748849  disjoint
+hamming                        232000        337849  empty
+hamming                        144000        440002  empty first
+hamming                        144000        240002  empty second
+hamming                        232000       2582849  equal
+hamming                        144000        484002  insertions and deletions
+hamming                         23200        971111  large alphabet
+hamming                         23200        901811  long
+hamming                         23200        932912  long disjoint
+hamming                        144000        364002  single character
+hamming                        232000       2582849  substitutions
+hamming                        232000       2582849  transpositions
+hamming                         14400         50742  word first
+hamming                         14400         42842  word second
+jaccard                      23816000      39856549  Cyrillic
+jaccard                      16768000      30557707  Japanese and emoji
+jaccard                      19040000      28633696  disjoint
+jaccard                        192000        375962  empty
+jaccard                       1408000       2846996  empty first
+jaccard                       1408000       2869996  empty second
+jaccard                      24944000      40498834  equal
+jaccard                      26896000      43395570  insertions and deletions
+jaccard                      12892000      19260097  large alphabet
+jaccard                       8714400      11495279  long
+jaccard                       9065600      11158570  long disjoint
+jaccard                       1096000       2641781  single character
+jaccard                      25552000      42041206  substitutions
+jaccard                      24992000      40509208  transpositions
+jaccard                       4453600       5611404  word first
+jaccard                       4391200       5681096  word second
+jaro                          4752000      38930355  Cyrillic
+jaro                          4656000      26181625  Japanese and emoji
+jaro                           680000      16619826  disjoint
+jaro                           192000        257962  empty
+jaro                           192000        257962  empty first
+jaro                           192000        315962  empty second
+jaro                          3656000      30477407  equal
+jaro                          5672000      39399511  insertions and deletions
+jaro                           231200      47386474  large alphabet
+jaro                           739200      35263926  long
+jaro                           317600      72917983  long disjoint
+jaro                          3240000       9929267  single character
+jaro                          4944000      36696358  substitutions
+jaro                          4160000      32114338  transpositions
+jaro                           473600       1172727  word first
+jaro                           480000       3257445  word second
+jaroWinkler                   6480000      45852374  Cyrillic
+jaroWinkler                   6440000      32145058  Japanese and emoji
+jaroWinkler                   1760000      19329326  disjoint
+jaroWinkler                   1272000       3409476  empty
+jaroWinkler                   1272000       3409477  empty first
+jaroWinkler                   1272000       3415476  empty second
+jaroWinkler                   4712000      34408790  equal
+jaroWinkler                   7792000      45324152  insertions and deletions
+jaroWinkler                    339200      47736534  large alphabet
+jaroWinkler                    917600      34717746  long
+jaroWinkler                    425600      70818555  long disjoint
+jaroWinkler                   4576000      14071859  single character
+jaroWinkler                   6560000      41435325  substitutions
+jaroWinkler                   5552000      35917013  transpositions
+jaroWinkler                    618400       1607910  word first
+jaroWinkler                    624800       3711797  word second
+levenshtein                    912000     101458057  Cyrillic
+levenshtein                    640000      43231504  Japanese and emoji
+levenshtein                    656000      34907502  disjoint
+levenshtein                    208000        325262  empty
+levenshtein                    208000        520263  empty first
+levenshtein                    208000        531262  empty second
+levenshtein                    928000      91378057  equal
+levenshtein                    992000      99966060  insertions and deletions
+levenshtein                    228800      96048372  large alphabet
+levenshtein                    304000     147881975  long
+levenshtein                    315200     163115372  long disjoint
+levenshtein                    272000        823717  single character
+levenshtein                    928000      91512057  substitutions
+levenshtein                    928000      91366059  transpositions
+levenshtein                    304000       4517565  word first
+levenshtein                     32000       4895552  word second
+levenshteinNorm               2176000     101234726  Cyrillic
+levenshteinNorm               2016000      45728441  Japanese and emoji
+levenshteinNorm               1752000      36372880  disjoint
+levenshteinNorm                312000        391362  empty
+levenshteinNorm               1256000       3476711  empty first
+levenshteinNorm               1256000       3501694  empty second
+levenshteinNorm               1096000      87572744  equal
+levenshteinNorm               2592000     100258073  insertions and deletions
+levenshteinNorm                338400      93005904  large alphabet
+levenshteinNorm                464000     142113678  long
+levenshteinNorm                424800     156678605  long disjoint
+levenshteinNorm               1480000       4146327  single character
+levenshteinNorm               2528000      92162073  substitutions
+levenshteinNorm               2640000      92376779  transpositions
+levenshteinNorm                430400       4640751  word first
+levenshteinNorm                158400       5017937  word second
+overlap                      22024000      33224993  Cyrillic
+overlap                      15040000      24822843  Japanese and emoji
+overlap                      17224000      23890841  disjoint
+overlap                        208000        352641  empty
+overlap                        208000        552641  empty first
+overlap                        208000        560640  empty second
+overlap                      23176000      33835301  equal
+overlap                      24528000      36018588  insertions and deletions
+overlap                      12217600      16936135  large alphabet
+overlap                       8508000      10712213  long
+overlap                       8884000      10608409  long disjoint
+overlap                       1048000       2505208  single character
+overlap                      23544000      34979380  substitutions
+overlap                      23224000      33854999  transpositions
+overlap                       4370400       5317585  word first
+overlap                       4336800       5437363  word second
