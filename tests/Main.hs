@@ -3,6 +3,8 @@
 
 module Main (main) where
 
+import Data.Array
+import Data.List ((\\))
 import Data.Ratio
 import Data.Text (Text)
 import Data.Text qualified as T
@@ -11,8 +13,23 @@ import Test.QuickCheck
 
 import Data.Text.Metrics
 
+-- | Text of mostly a small alphabet with characters of every width in
+-- UTF-8, in an array of its own or sliced from a larger one.
 instance Arbitrary Text where
-  arbitrary = T.pack <$> arbitrary
+  arbitrary = do
+    s <- text
+    oneof
+      [ pure (T.copy s),
+        do
+          prefix <- text
+          suffix <- text
+          let whole = prefix <> s <> suffix
+          pure (T.take (T.length s) (T.drop (T.length prefix) whole))
+      ]
+    where
+      text = T.pack <$> listOf character
+      character = frequency [(5, elements "abcё€😀"), (1, arbitrary)]
+  shrink = fmap T.pack . shrink . T.unpack
 
 main :: IO ()
 main = hspec spec
@@ -20,6 +37,7 @@ main = hspec spec
 spec :: Spec
 spec = do
   describe "levenshtein" $ do
+    testDefinition levenshtein (editDistance False)
     testSwap levenshtein
     context "with concrete examples" $ do
       testPair levenshtein "kitten" "sitting" 3
@@ -30,6 +48,7 @@ spec = do
       testPair levenshtein "lucky" "lucky" 0
       testPair levenshtein "" "" 0
   describe "levenshteinNorm" $ do
+    testDefinition levenshteinNorm (normalized (editDistance False))
     testSwap levenshteinNorm
     testPair levenshteinNorm "kitten" "sitting" (4 % 7)
     testPair levenshteinNorm "cake" "drake" (3 % 5)
@@ -39,6 +58,7 @@ spec = do
     testPair levenshteinNorm "lucky" "lucky" (1 % 1)
     testPair levenshteinNorm "" "" (1 % 1)
   describe "damerauLevenshtein" $ do
+    testDefinition damerauLevenshtein (editDistance True)
     testSwap damerauLevenshtein
     testPair damerauLevenshtein "veryvery long" "very long" 4
     testPair damerauLevenshtein "thing" "think" 1
@@ -49,6 +69,7 @@ spec = do
     testPair damerauLevenshtein "lucky" "lucky" 0
     testPair damerauLevenshtein "" "" 0
   describe "damerauLevenshteinNorm" $ do
+    testDefinition damerauLevenshteinNorm (normalized (editDistance True))
     testSwap damerauLevenshteinNorm
     testPair damerauLevenshteinNorm "veryvery long" "very long" (9 % 13)
     testPair damerauLevenshteinNorm "thing" "think" (4 % 5)
@@ -59,6 +80,7 @@ spec = do
     testPair damerauLevenshteinNorm "lucky" "lucky" (1 % 1)
     testPair damerauLevenshteinNorm "" "" (1 % 1)
   describe "hamming" $ do
+    testDefinition hamming hammingDefinition
     testSwap hamming
     testPair hamming "karolin" "kathrin" (Just 3)
     testPair hamming "karolin" "kerstin" (Just 3)
@@ -71,6 +93,7 @@ spec = do
     testPair hamming "" "" (Just 0)
     testPair hamming "small" "big" Nothing
   describe "jaro" $ do
+    testDefinition jaro jaroDefinition
     testPair jaro "aa" "a" (5 % 6)
     testPair jaro "a" "aa" (5 % 6)
     testPair jaro "martha" "marhta" (17 % 18)
@@ -93,6 +116,7 @@ spec = do
     testPair jaro "" "" (1 % 1)
     testPair jaro "" "a" (0 % 1)
   describe "jaroWinkler" $ do
+    testDefinition jaroWinkler jaroWinklerDefinition
     testPair jaroWinkler "aa" "a" (17 % 20)
     testPair jaroWinkler "a" "aa" (17 % 20)
     testPair jaroWinkler "martha" "marhta" (173 % 180)
@@ -121,6 +145,7 @@ spec = do
       "aaaaaaaaaaaaaaaaaaaa"
       (104 % 105)
   describe "overlap" $ do
+    testDefinition overlap overlapDefinition
     testSwap overlap
     testPair overlap "fly" "butterfly" (1 % 1)
     testPair overlap "night" "nacht" (3 % 5)
@@ -128,13 +153,31 @@ spec = do
     testPair overlap "red" "wax" (0 % 1)
     testPair overlap "a😀c" "abc" (2 % 3)
     testPair overlap "lucky" "lucky" (1 % 1)
+    testPair overlap "" "lucky" (1 % 1)
+    testPair overlap "" "" (1 % 1)
   describe "jaccard" $ do
+    testDefinition jaccard jaccardDefinition
     testSwap jaccard
     testPair jaccard "xxx" "xyx" (1 % 2)
     testPair jaccard "night" "nacht" (3 % 7)
     testPair jaccard "context" "contact" (5 % 9)
-    testPair overlap "a😀c" "abc" (2 % 3)
+    testPair jaccard "a😀c" "abc" (1 % 2)
     testPair jaccard "lucky" "lucky" (1 % 1)
+    testPair jaccard "" "lucky" (0 % 1)
+    testPair jaccard "" "" (1 % 1)
+
+-- | Test that given function agrees with its definition on 'String's.
+testDefinition ::
+  (Eq a, Show a) =>
+  -- | Function to test
+  (Text -> Text -> a) ->
+  -- | Its definition
+  (String -> String -> a) ->
+  SpecWith ()
+testDefinition f g =
+  it "agrees with the definition" $
+    property $ \a b ->
+      f a b === g (T.unpack a) (T.unpack b)
 
 -- | Test that given function returns the same results when order of
 -- arguments is swapped.
@@ -160,3 +203,97 @@ testPair ::
 testPair f a b r =
   it ("‘" ++ T.unpack a ++ "’ and ‘" ++ T.unpack b ++ "’") $
     f a b `shouldBe` r
+
+-- | The Levenshtein distance, or, when the flag is set, the optimal string
+-- alignment distance, by the recurrence that defines it.
+editDistance :: Bool -> String -> String -> Int
+editDistance transpositions a b = d ! (m, n)
+  where
+    m = length a
+    n = length b
+    x = listArray (1, m) a
+    y = listArray (1, n) b
+    d = listArray ((0, 0), (m, n)) [dist i j | i <- [0 .. m], j <- [0 .. n]]
+    dist i 0 = i
+    dist 0 j = j
+    dist i j =
+      minimum $
+        [ d ! (i - 1, j) + 1,
+          d ! (i, j - 1) + 1,
+          d ! (i - 1, j - 1) + fromEnum (x ! i /= y ! j)
+        ]
+          <> [ d ! (i - 2, j - 2) + 1
+             | transpositions,
+               i > 1,
+               j > 1,
+               x ! i == y ! (j - 1),
+               x ! (i - 1) == y ! j
+             ]
+
+-- | Normalize a distance by the length of the longer input.
+normalized :: (String -> String -> Int) -> String -> String -> Ratio Int
+normalized f a b
+  | l == 0 = 1
+  | otherwise = 1 - f a b % l
+  where
+    l = max (length a) (length b)
+
+-- | The Hamming distance by its definition.
+hammingDefinition :: String -> String -> Maybe Int
+hammingDefinition a b
+  | length a == length b = Just (length (filter id (zipWith (/=) a b)))
+  | otherwise = Nothing
+
+-- | The size of the multiset intersection of the characters of the inputs.
+common :: String -> String -> Int
+common a b = length (a \\ (a \\ b))
+
+-- | The overlap coefficient of the multisets of characters.
+overlapDefinition :: String -> String -> Ratio Int
+overlapDefinition a b
+  | d == 0 = 1
+  | otherwise = common a b % d
+  where
+    d = min (length a) (length b)
+
+-- | The Jaccard similarity coefficient of the multisets of characters.
+jaccardDefinition :: String -> String -> Ratio Int
+jaccardDefinition a b
+  | d == 0 = 1
+  | otherwise = common a b % d
+  where
+    d = length a + length b - common a b
+
+-- | The Jaro similarity by its definition.
+jaroDefinition :: String -> String -> Ratio Int
+jaroDefinition a b
+  | null a && null b = 1
+  | m == 0 = 0
+  | otherwise = (m % length a + m % length b + (m - t `quot` 2) % m) / 3
+  where
+    window = max 0 (max (length a) (length b) `quot` 2 - 1)
+    matches = match [] (zip [0 ..] a)
+    match _ [] = []
+    match used ((i, c) : rest) =
+      case [ j
+           | (j, c') <- zip [0 ..] b,
+             c == c',
+             abs (i - j) <= window,
+             j `notElem` used
+           ] of
+        [] -> match used rest
+        j : _ -> (c, j) : match (j : used) rest
+    m = length matches
+    t =
+      length . filter id $
+        zipWith
+          (/=)
+          (fst <$> matches)
+          [c | (j, c) <- zip [0 :: Int ..] b, j `elem` (snd <$> matches)]
+
+-- | The Jaro-Winkler similarity by its definition.
+jaroWinklerDefinition :: String -> String -> Ratio Int
+jaroWinklerDefinition a b = j + l % 10 * (1 - j)
+  where
+    j = jaroDefinition a b
+    l = min 4 (length (takeWhile id (zipWith (==) a b)))
