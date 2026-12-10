@@ -65,10 +65,9 @@ import GHC.Exts (inline)
 levenshtein :: Text -> Text -> Int
 levenshtein a b = fst (levenshtein_ a b)
 
--- | Return the normalized Levenshtein distance between two 'Text' values.
--- Result is a non-negative rational number (represented as @'Ratio'
--- 'Numeric.Natural'@), where 0 signifies no similarity between the
--- strings, while 1 means exact match.
+-- | Return the normalized Levenshtein similarity between two 'Text' values,
+-- 1 less 'levenshtein' over the length of the longer one. 0 signifies no
+-- similarity between the strings, while 1 means exact match.
 --
 -- See also: <https://en.wikipedia.org/wiki/Levenshtein_distance>.
 --
@@ -128,6 +127,10 @@ levenshtein_ a b
 -- function works like 'levenshtein', but the collection of allowed
 -- operations also includes transposition of two /adjacent/ characters.
 --
+-- This is the optimal string alignment distance, also known as the
+-- restricted Damerau-Levenshtein distance: no substring is edited more than
+-- once, so the distance between “ca” and “abc” is 3 rather than 2.
+--
 -- See also: <https://en.wikipedia.org/wiki/Damerau%E2%80%93Levenshtein_distance>.
 --
 -- __Heads up__, before version /0.3.0/ this function returned
@@ -135,9 +138,9 @@ levenshtein_ a b
 damerauLevenshtein :: Text -> Text -> Int
 damerauLevenshtein a b = fst (damerauLevenshtein_ a b)
 
--- | Return the normalized Damerau-Levenshtein distance between two 'Text'
--- values. 0 signifies no similarity between the strings, while 1 means
--- exact match.
+-- | Return the normalized Damerau-Levenshtein similarity between two 'Text'
+-- values, 1 less 'damerauLevenshtein' over the length of the longer one. 0
+-- signifies no similarity between the strings, while 1 means exact match.
 --
 -- See also: <https://en.wikipedia.org/wiki/Damerau%E2%80%93Levenshtein_distance>.
 --
@@ -195,9 +198,9 @@ damerauLevenshtein_ a b
 ----------------------------------------------------------------------------
 -- Treating inputs like sets
 
--- | Return the overlap coefficient for two 'Text' values. Returned value is
--- in the range from 0 (no similarity) to 1 (exact match). Return 1 if both
--- 'Text' values are empty.
+-- | Return the overlap coefficient for two 'Text' values, treated as
+-- multisets of characters. Returned value is in the range from 0 (no
+-- similarity) to 1 (exact match). Return 1 if either 'Text' value is empty.
 --
 -- See also: <https://en.wikipedia.org/wiki/Overlap_coefficient>.
 --
@@ -210,9 +213,10 @@ overlap a b =
   where
     d = min (T.length a) (T.length b)
 
--- | Return the Jaccard similarity coefficient for two 'Text' values.
--- Returned value is in the range from 0 (no similarity) to 1 (exact match).
--- Return 1 if both 'Text' values are empty.
+-- | Return the Jaccard similarity coefficient for two 'Text' values,
+-- treated as multisets of characters. Returned value is in the range from 0
+-- (no similarity) to 1 (exact match). Return 1 if both 'Text' values are
+-- empty.
 --
 -- See also: <https://en.wikipedia.org/wiki/Jaccard_index>
 --
@@ -272,7 +276,7 @@ hamming a@(T.Text _ _ len) b =
                 then go (na + da) (nb + db) (r + 1)
                 else go (na + da) (nb + db) r
 
--- | Return the Jaro distance between two 'Text' values. Returned value is
+-- | Return the Jaro similarity between two 'Text' values. Returned value is
 -- in the range from 0 (no similarity) to 1 (exact match). Return 1 if both
 -- 'Text' values are empty.
 --
@@ -349,7 +353,7 @@ jaro a b
           then 0 % 1
           else ((m % lena) + (m % lenb) + ((m - t `quot` 2) % m)) / 3
 
--- | Return the Jaro-Winkler distance between two 'Text' values. Returned
+-- | Return the Jaro-Winkler similarity between two 'Text' values. Returned
 -- value is in range from 0 (no similarity) to 1 (exact match).
 --
 -- See also: <https://en.wikipedia.org/wiki/Jaro%E2%80%93Winkler_distance>
