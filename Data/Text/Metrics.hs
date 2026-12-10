@@ -37,6 +37,7 @@ where
 
 import Control.Monad
 import Control.Monad.ST
+import Data.Char (ord)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as M
 import Data.Primitive qualified as P
@@ -272,7 +273,11 @@ hamming a@(T.Text _ _ len) b =
                 else go (na + da) (nb + db) r
 
 -- | Return the Jaro distance between two 'Text' values. Returned value is
--- in the range from 0 (no similarity) to 1 (exact match).
+-- in the range from 0 (no similarity) to 1 (exact match). Return 1 if both
+-- 'Text' values are empty.
+--
+-- The number of transpositions is half the number of matching characters
+-- that are out of order, rounded down as in Winkler's @strcmp95@.
 --
 -- While the algorithm is pretty clear for artificial examples (like those
 -- from the linked Wikipedia article), for /arbitrary/ strings, it may be
@@ -294,18 +299,16 @@ hamming a@(T.Text _ _ len) b =
 -- __Heads up__, before version /0.3.0/ this function returned @'Ratio'
 -- 'Numeric.Natural'@.
 jaro :: Text -> Text -> Ratio Int
-jaro a b =
-  if T.null a || T.null b
-    then 0 % 1
-    else runST $ do
+jaro a b
+  | T.null a && T.null b = 1 % 1
+  | T.null a || T.null b = 0 % 1
+  | otherwise = runST $ do
       let lena = T.length a
           lenb = T.length b
-          d =
-            if lena >= 2 && lenb >= 2
-              then max lena lenb `quot` 2 - 1
-              else 0
-      v <- VUM.replicate lenb (0 :: Int)
-      r <- VUM.replicate 3 (0 :: Int) -- tj, m, t
+          d = max 0 (max lena lenb `quot` 2 - 1)
+      v <- VUM.replicate lenb (0 :: Int) -- ord + 1 of matched characters
+      ms <- VUM.unsafeNew (min lena lenb)
+      r <- VUM.replicate 2 (0 :: Int) -- matches, matches out of order
       let goi !i !na !fromb =
             when (i < lena && i < lenb + d) $ do
               let !(TU.Iter ai da) = TU.iter a na
@@ -317,30 +320,34 @@ jaro a b =
                   goj !j !nb =
                     when (j < to) $ do
                       let !(TU.Iter bj db) = TU.iter b nb
-                      used <- (== 1) <$> VUM.unsafeRead v j
-                      if not used && ai == bj
+                      x <- VUM.unsafeRead v j
+                      if x == 0 && ai == bj
                         then do
-                          tj <- VUM.unsafeRead r 0
-                          if j < tj
-                            then VUM.unsafeModify r (+ 1) 2
-                            else VUM.unsafeWrite r 0 j
-                          VUM.unsafeWrite v j 1
-                          VUM.unsafeModify r (+ 1) 1
+                          m <- VUM.unsafeRead r 0
+                          VUM.unsafeWrite ms m ai
+                          VUM.unsafeWrite v j (ord bj + 1)
+                          VUM.unsafeWrite r 0 (m + 1)
                         else goj (j + 1) (nb + db)
               goj from fromb
               goi (i + 1) (na + da) fromb'
       goi 0 0 0
-      m <- VUM.unsafeRead r 1
-      t <- VUM.unsafeRead r 2
+      m <- VUM.unsafeRead r 0
+      let got !j !k =
+            when (k < m) $ do
+              x <- VUM.unsafeRead v j
+              if x /= 0
+                then do
+                  ak <- VUM.unsafeRead ms k
+                  when (ord ak + 1 /= x) $
+                    VUM.unsafeModify r (+ 1) 1
+                  got (j + 1) (k + 1)
+                else got (j + 1) k
+      got 0 0
+      t <- VUM.unsafeRead r 1
       return $
         if m == 0
           then 0 % 1
-          else
-            ( (m % lena)
-                + (m % lenb)
-                + ((m - t) % m)
-            )
-              / 3
+          else ((m % lena) + (m % lenb) + ((m - t `quot` 2) % m)) / 3
 
 -- | Return the Jaro-Winkler distance between two 'Text' values. Returned
 -- value is in range from 0 (no similarity) to 1 (exact match).
