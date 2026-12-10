@@ -1,3 +1,12 @@
+## Unreleased
+
+* `levenshtein`, `damerauLevenshtein`, `hamming`, `jaro`, and their
+  variants no longer read past the ends of their inputs, and
+  `damerauLevenshtein` no longer reads before the start of its table.
+  `damerauLevenshtein` and `damerauLevenshteinNorm` retire 18% and 53%
+  fewer instructions in the benchmarks. [PR
+  67](https://github.com/mrkkrp/text-metrics/pull/67).
+
 ## Text Metrics 0.3.3
 
 * Slightly optimized the `levenshtein` and `levenshteinNorm` functions. [PR
