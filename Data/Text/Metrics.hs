@@ -1,5 +1,4 @@
 {-# LANGUAGE BangPatterns #-}
-{-# LANGUAGE MultiWayIf #-}
 
 -- |
 -- Module      :  Data.Text.Metrics
@@ -91,23 +90,26 @@ levenshtein_ a b
             when (i < v_len) $ do
               P.writePrimArray v i i
               gov (i + 1)
-          goi !i !na !v0 !v1 = do
-            let !(TU.Iter ai da) = TU.iter a na
-                goj !j !nb =
-                  when (j < lenb) $ do
-                    let !(TU.Iter bj db) = TU.iter b nb
-                    if ai == bj
-                      then do
-                        z <- P.readPrimArray v (v0 + j)
-                        P.writePrimArray v (v1 + j + 1) z
-                        goj (j + 1) (nb + db)
-                      else do
-                        x <- P.readPrimArray v (v1 + j)
-                        y <- P.readPrimArray v (v0 + j + 1)
-                        z <- P.readPrimArray v (v0 + j)
-                        P.writePrimArray v (v1 + j + 1) (1 + (min x (min y z)))
-                        goj (j + 1) (nb + db)
+          goi !i !na !v0 !v1 =
             when (i < lena) $ do
+              let !(TU.Iter ai da) = TU.iter a na
+                  goj !j !nb =
+                    when (j < lenb) $ do
+                      let !(TU.Iter bj db) = TU.iter b nb
+                      if ai == bj
+                        then do
+                          z <- P.readPrimArray v (v0 + j)
+                          P.writePrimArray v (v1 + j + 1) z
+                          goj (j + 1) (nb + db)
+                        else do
+                          x <- P.readPrimArray v (v1 + j)
+                          y <- P.readPrimArray v (v0 + j + 1)
+                          z <- P.readPrimArray v (v0 + j)
+                          P.writePrimArray
+                            v
+                            (v1 + j + 1)
+                            (1 + (min x (min y z)))
+                          goj (j + 1) (nb + db)
               P.writePrimArray v v1 (i + 1)
               goj 0 0
               goi (i + 1) (na + da) v1 v0
@@ -157,23 +159,25 @@ damerauLevenshtein_ a b
             when (i < v_len) $ do
               VUM.unsafeWrite v i i
               gov (i + 1)
-          goi !i !na !ai_1 !v0 !v1 !v2 = do
-            let !(TU.Iter ai da) = TU.iter a na
-                goj !j !nb !bj_1 =
-                  when (j < lenb) $ do
-                    let !(TU.Iter bj db) = TU.iter b nb
-                        cost = if ai == bj then 0 else 1
-                    x <- (+ 1) <$> VUM.unsafeRead v (v1 + j)
-                    y <- (+ 1) <$> VUM.unsafeRead v (v0 + j + 1)
-                    z <- (+ cost) <$> VUM.unsafeRead v (v0 + j)
-                    let g = min x (min y z)
-                    val <- (+ cost) <$> VUM.unsafeRead v (v2 + j - 1)
-                    VUM.unsafeWrite v (v1 + j + 1) $
-                      if i > 0 && j > 0 && ai == bj_1 && ai_1 == bj && val < g
-                        then val
-                        else g
-                    goj (j + 1) (nb + db) bj
+          goi !i !na !ai_1 !v0 !v1 !v2 =
             when (i < lena) $ do
+              let !(TU.Iter ai da) = TU.iter a na
+                  goj !j !nb !bj_1 =
+                    when (j < lenb) $ do
+                      let !(TU.Iter bj db) = TU.iter b nb
+                          cost = if ai == bj then 0 else 1
+                      x <- (+ 1) <$> VUM.unsafeRead v (v1 + j)
+                      y <- (+ 1) <$> VUM.unsafeRead v (v0 + j + 1)
+                      z <- (+ cost) <$> VUM.unsafeRead v (v0 + j)
+                      let g = min x (min y z)
+                      r <-
+                        if ai == bj_1 && ai_1 == bj && i > 0 && j > 0
+                          then do
+                            val <- VUM.unsafeRead v (v2 + j - 1)
+                            return (min g (val + cost))
+                          else return g
+                      VUM.unsafeWrite v (v1 + j + 1) r
+                      goj (j + 1) (nb + db) bj
               VUM.unsafeWrite v v1 (i + 1)
               goj 0 0 'a'
               goi (i + 1) (na + da) ai v1 v2 v0
@@ -258,13 +262,14 @@ hamming a@(T.Text _ _ len) b =
     then Just (go 0 0 0)
     else Nothing
   where
-    go !na !nb !r =
-      let !(TU.Iter cha da) = TU.iter a na
-          !(TU.Iter chb db) = TU.iter b nb
-       in if
-            | na == len -> r
-            | cha /= chb -> go (na + da) (nb + db) (r + 1)
-            | otherwise -> go (na + da) (nb + db) r
+    go !na !nb !r
+      | na == len = r
+      | otherwise =
+          let !(TU.Iter cha da) = TU.iter a na
+              !(TU.Iter chb db) = TU.iter b nb
+           in if cha /= chb
+                then go (na + da) (nb + db) (r + 1)
+                else go (na + da) (nb + db) r
 
 -- | Return the Jaro distance between two 'Text' values. Returned value is
 -- in the range from 0 (no similarity) to 1 (exact match).
@@ -301,27 +306,27 @@ jaro a b =
               else 0
       v <- VUM.replicate lenb (0 :: Int)
       r <- VUM.replicate 3 (0 :: Int) -- tj, m, t
-      let goi !i !na !fromb = do
-            let !(TU.Iter ai da) = TU.iter a na
-                (from, fromb') =
-                  if i >= d
-                    then (i - d, fromb + TU.iter_ b fromb)
-                    else (0, 0)
-                to = min (i + d + 1) lenb
-                goj !j !nb =
-                  when (j < to) $ do
-                    let !(TU.Iter bj db) = TU.iter b nb
-                    used <- (== 1) <$> VUM.unsafeRead v j
-                    if not used && ai == bj
-                      then do
-                        tj <- VUM.unsafeRead r 0
-                        if j < tj
-                          then VUM.unsafeModify r (+ 1) 2
-                          else VUM.unsafeWrite r 0 j
-                        VUM.unsafeWrite v j 1
-                        VUM.unsafeModify r (+ 1) 1
-                      else goj (j + 1) (nb + db)
-            when (i < lena) $ do
+      let goi !i !na !fromb =
+            when (i < lena && i < lenb + d) $ do
+              let !(TU.Iter ai da) = TU.iter a na
+                  (from, fromb') =
+                    if i >= d
+                      then (i - d, fromb + TU.iter_ b fromb)
+                      else (0, 0)
+                  to = min (i + d + 1) lenb
+                  goj !j !nb =
+                    when (j < to) $ do
+                      let !(TU.Iter bj db) = TU.iter b nb
+                      used <- (== 1) <$> VUM.unsafeRead v j
+                      if not used && ai == bj
+                        then do
+                          tj <- VUM.unsafeRead r 0
+                          if j < tj
+                            then VUM.unsafeModify r (+ 1) 2
+                            else VUM.unsafeWrite r 0 j
+                          VUM.unsafeWrite v j 1
+                          VUM.unsafeModify r (+ 1) 1
+                        else goj (j + 1) (nb + db)
               goj from fromb
               goi (i + 1) (na + da) fromb'
       goi 0 0 0
