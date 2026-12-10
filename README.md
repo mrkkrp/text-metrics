@@ -11,12 +11,13 @@ algorithms. It works with strict `Text` values.
 The current version of the package implements:
 
 * [Levenshtein distance](https://en.wikipedia.org/wiki/Levenshtein_distance)
-* [Normalized Levenshtein distance](https://en.wikipedia.org/wiki/Levenshtein_distance)
+* [Normalized Levenshtein similarity](https://en.wikipedia.org/wiki/Levenshtein_distance)
 * [Damerau-Levenshtein distance](https://en.wikipedia.org/wiki/Damerau%E2%80%93Levenshtein_distance)
-* [Normalized Damerau-Levenshtein distance](https://en.wikipedia.org/wiki/Damerau%E2%80%93Levenshtein_distance)
+  (optimal string alignment)
+* [Normalized Damerau-Levenshtein similarity](https://en.wikipedia.org/wiki/Damerau%E2%80%93Levenshtein_distance)
 * [Hamming distance](https://en.wikipedia.org/wiki/Hamming_distance)
-* [Jaro distance](https://en.wikipedia.org/wiki/Jaro%E2%80%93Winkler_distance)
-* [Jaro-Winkler distance](https://en.wikipedia.org/wiki/Jaro%E2%80%93Winkler_distance)
+* [Jaro similarity](https://en.wikipedia.org/wiki/Jaro%E2%80%93Winkler_distance)
+* [Jaro-Winkler similarity](https://en.wikipedia.org/wiki/Jaro%E2%80%93Winkler_distance)
 * [Overlap coefficient](https://en.wikipedia.org/wiki/Overlap_coefficient)
 * [Jaccard similarity coefficient](https://en.wikipedia.org/wiki/Jaccard_index)
 

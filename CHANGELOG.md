@@ -23,6 +23,13 @@
   fewer instructions in the benchmarks. [PR
   67](https://github.com/mrkkrp/text-metrics/pull/67).
 
+* The documentation now calls `levenshteinNorm`, `damerauLevenshteinNorm`,
+  `jaro`, and `jaroWinkler` similarities, says that `damerauLevenshtein` is
+  the optimal string alignment distance, also known as the restricted
+  Damerau-Levenshtein distance, and that `overlap` and `jaccard` treat their
+  inputs as multisets of characters. [PR
+  67](https://github.com/mrkkrp/text-metrics/pull/67).
+
 ## Text Metrics 0.3.3
 
 * Slightly optimized the `levenshtein` and `levenshteinNorm` functions. [PR

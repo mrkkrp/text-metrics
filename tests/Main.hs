@@ -64,6 +64,7 @@ spec = do
     testPair damerauLevenshtein "thing" "think" 1
     testPair damerauLevenshtein "nose" "ones" 2
     testPair damerauLevenshtein "thing" "sign" 3
+    testPair damerauLevenshtein "ca" "abc" 3
     testPair damerauLevenshtein "red" "wax" 3
     testPair damerauLevenshtein "a😀c" "abc" 1
     testPair damerauLevenshtein "lucky" "lucky" 0
@@ -75,6 +76,7 @@ spec = do
     testPair damerauLevenshteinNorm "thing" "think" (4 % 5)
     testPair damerauLevenshteinNorm "nose" "ones" (1 % 2)
     testPair damerauLevenshteinNorm "thing" "sign" (2 % 5)
+    testPair damerauLevenshteinNorm "ca" "abc" (0 % 1)
     testPair damerauLevenshteinNorm "red" "wax" (0 % 1)
     testPair damerauLevenshteinNorm "a😀c" "abc" (2 % 3)
     testPair damerauLevenshteinNorm "lucky" "lucky" (1 % 1)
