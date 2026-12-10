@@ -81,38 +81,38 @@ jaccard                      25552000      42041206  substitutions
 jaccard                      24992000      40509208  transpositions
 jaccard                       4453600       5611404  word first
 jaccard                       4391200       5681096  word second
-jaro                          4752000      39810677  Cyrillic
-jaro                          4656000      26346801  Japanese and emoji
-jaro                           680000      16802161  disjoint
-jaro                           192000        257962  empty
-jaro                           192000        257962  empty first
-jaro                           192000        315962  empty second
-jaro                          3656000      30766715  equal
-jaro                          5672000      39710751  insertions and deletions
-jaro                           231200      48702776  large alphabet
-jaro                           739200      35385377  long
-jaro                           317600      73053316  long disjoint
-jaro                          3240000       9920196  single character
-jaro                          4944000      36985856  substitutions
-jaro                          4160000      32403618  transpositions
-jaro                           473600       1175422  word first
-jaro                           345600       2733476  word second
-jaroWinkler                   6480000      46094377  Cyrillic
-jaroWinkler                   6440000      32243265  Japanese and emoji
-jaroWinkler                   1760000      19894213  disjoint
-jaroWinkler                   1272000       3409476  empty
-jaroWinkler                   1272000       3409477  empty first
-jaroWinkler                   1272000       3415476  empty second
-jaroWinkler                   4712000      35205074  equal
-jaroWinkler                   7792000      46217448  insertions and deletions
-jaroWinkler                    339200      47786243  large alphabet
-jaroWinkler                    917600      35962357  long
-jaroWinkler                    425600      73347798  long disjoint
-jaroWinkler                   4576000      14064859  single character
-jaroWinkler                   6560000      42298765  substitutions
-jaroWinkler                   5552000      36712371  transpositions
-jaroWinkler                    618400       1612110  word first
-jaroWinkler                    490400       3161890  word second
+jaro                          4928000      40540917  Cyrillic
+jaro                          4768000      26840772  Japanese and emoji
+jaro                           792000      16869700  disjoint
+jaro                           192000        316962  empty
+jaro                           192000        322962  empty first
+jaro                           192000        318962  empty second
+jaro                          3840000      31555350  equal
+jaro                          6080000      41258336  insertions and deletions
+jaro                           283200      48693708  large alphabet
+jaro                           877600      35916189  long
+jaro                           391200      73045455  long disjoint
+jaro                          3256000      10050704  single character
+jaro                          5632000      39420182  substitutions
+jaro                          4344000      33211648  transpositions
+jaro                           476800       1196234  word first
+jaro                           348800       2750617  word second
+jaroWinkler                   6656000      46849524  Cyrillic
+jaroWinkler                   6552000      32745801  Japanese and emoji
+jaroWinkler                   1872000      19973262  disjoint
+jaroWinkler                   1272000       3413476  empty
+jaroWinkler                   1272000       3414477  empty first
+jaroWinkler                   1272000       3418476  empty second
+jaroWinkler                   4896000      36009994  equal
+jaroWinkler                   7976000      47062308  insertions and deletions
+jaroWinkler                    391200      47786243  large alphabet
+jaroWinkler                   1084000      36593725  long
+jaroWinkler                    499200      73347798  long disjoint
+jaroWinkler                   4592000      14188077  single character
+jaroWinkler                   7416000      45301062  substitutions
+jaroWinkler                   5736000      37536624  transpositions
+jaroWinkler                    621600       1633749  word first
+jaroWinkler                    493600       3187535  word second
 levenshtein                    912000      99591056  Cyrillic
 levenshtein                    640000      42537502  Japanese and emoji
 levenshtein                    656000      34160503  disjoint

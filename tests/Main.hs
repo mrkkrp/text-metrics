@@ -87,7 +87,11 @@ spec = do
     testPair jaro "ten" "five" (0 % 1)
     testPair jaro "lucky" "lucky" (1 % 1)
     testPair jaro "a😀c" "abc" (7 % 9)
-    testPair jaro "" "" (0 % 1)
+    testPair jaro "b" "abcd" (3 % 4)
+    testPair jaro "caa" "aacaaa" (13 % 18)
+    testPair jaro "xyzpqr" "yzxpqr" (17 % 18)
+    testPair jaro "" "" (1 % 1)
+    testPair jaro "" "a" (0 % 1)
   describe "jaroWinkler" $ do
     testPair jaroWinkler "aa" "a" (17 % 20)
     testPair jaroWinkler "a" "aa" (17 % 20)
@@ -105,7 +109,11 @@ spec = do
     testPair jaroWinkler "ten" "five" (0 % 1)
     testPair jaroWinkler "lucky" "lucky" (1 % 1)
     testPair jaroWinkler "a😀c" "abc" (4 % 5)
-    testPair jaroWinkler "" "" (0 % 1)
+    testPair jaroWinkler "b" "abcd" (3 % 4)
+    testPair jaroWinkler "caa" "aacaaa" (13 % 18)
+    testPair jaroWinkler "xyzpqr" "yzxpqr" (17 % 18)
+    testPair jaroWinkler "" "" (1 % 1)
+    testPair jaroWinkler "" "a" (0 % 1)
     testPair jaroWinkler "aaaaaaaaaab" "aaaaaaaaaa" (54 % 55)
     testPair
       jaroWinkler

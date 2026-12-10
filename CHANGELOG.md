@@ -1,5 +1,21 @@
 ## Unreleased
 
+* `jaro` and `jaroWinkler` now count transpositions as half the number of
+  matching characters that are out of order, rounded down as in Winkler's
+  `strcmp95`. They used to count every match that comes before an earlier
+  match in the second input, which gives, for example, 11/18 rather than
+  13/18 for “caa” and “aacaaa”. [PR
+  67](https://github.com/mrkkrp/text-metrics/pull/67).
+
+* `jaro` and `jaroWinkler` now take the match window from the longer input
+  when the other one is a single character, so that `jaro "b" "abcd"` is
+  3/4 rather than 0. [PR
+  67](https://github.com/mrkkrp/text-metrics/pull/67).
+
+* `jaro` and `jaroWinkler` now return 1 for two empty inputs, like the
+  other similarities. [PR
+  67](https://github.com/mrkkrp/text-metrics/pull/67).
+
 * `levenshtein`, `damerauLevenshtein`, `hamming`, `jaro`, and their
   variants no longer read past the ends of their inputs, and
   `damerauLevenshtein` no longer reads before the start of its table.
