@@ -25,6 +25,7 @@ The current version of the package implements:
 * [Jaro-Winkler similarity](https://en.wikipedia.org/wiki/Jaro%E2%80%93Winkler_distance)
 * [Overlap coefficient](https://en.wikipedia.org/wiki/Overlap_coefficient)
 * [Jaccard similarity coefficient](https://en.wikipedia.org/wiki/Jaccard_index)
+* [Sørensen-Dice coefficient](https://en.wikipedia.org/wiki/Dice-S%C3%B8rensen_coefficient)
 
 ## Comparison with the `edit-distance` package
 
