@@ -193,6 +193,22 @@ overlap                                  23544000      34979380  substitutions
 overlap                                  23224000      33854999  transpositions
 overlap                                   4370400       5317585  word first
 overlap                                   4336800       5437363  word second
+sorensenDice                             22024000      33223714  Cyrillic
+sorensenDice                             15040000      24821272  Japanese and emoji
+sorensenDice                             17224000      23889525  disjoint
+sorensenDice                               192000        330962  empty
+sorensenDice                               744000       1967034  empty first
+sorensenDice                              1480000       2900815  empty second
+sorensenDice                             23176000      33834022  equal
+sorensenDice                             24472000      35837247  insertions and deletions
+sorensenDice                             12217600      16936223  large alphabet
+sorensenDice                              8508000      10712300  long
+sorensenDice                              8884000      10608498  long disjoint
+sorensenDice                              1160000       2865859  single character
+sorensenDice                             23544000      34978100  substitutions
+sorensenDice                             23224000      33853718  transpositions
+sorensenDice                              4376000       5335760  word first
+sorensenDice                              4342400       5452766  word second
 unrestrictedDamerauLevenshtein           22408000     137557895  Cyrillic
 unrestrictedDamerauLevenshtein           12008000      54491399  Japanese and emoji
 unrestrictedDamerauLevenshtein           14568000      58889234  disjoint
@@ -224,4 +240,4 @@ unrestrictedDamerauLevenshteinNorm        1736000       4661543  single characte
 unrestrictedDamerauLevenshteinNorm       25536000     152786733  substitutions
 unrestrictedDamerauLevenshteinNorm       25408000     153347867  transpositions
 unrestrictedDamerauLevenshteinNorm        2137600       9067225  word first
-unrestrictedDamerauLevenshteinNorm        1072000       7969969  word second
+unrestrictedDamerauLevenshteinNorm        1072000       7968087  word second

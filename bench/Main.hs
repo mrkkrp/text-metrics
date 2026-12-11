@@ -27,6 +27,7 @@ main =
       metric "indelNorm" indelNorm,
       metric "overlap" overlap,
       metric "jaccard" jaccard,
+      metric "sorensenDice" sorensenDice,
       metric "hamming" hamming,
       metric "jaro" jaro,
       metric "jaroWinkler" jaroWinkler

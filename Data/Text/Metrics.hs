@@ -31,6 +31,7 @@ module Data.Text.Metrics
     -- * Treating inputs like sets
     overlap,
     jaccard,
+    sorensenDice,
 
     -- * Other
     hamming,
@@ -397,6 +398,22 @@ jaccard a b =
     ma = mkTextMap a
     mb = mkTextMap b
     d = unionSize ma mb
+
+-- | Return the Sørensen-Dice coefficient for two 'Text' values, treated as
+-- multisets of characters, twice the size of their intersection over the
+-- sum of their sizes. Returned value is in the range from 0 (no similarity)
+-- to 1 (exact match). Return 1 if both 'Text' values are empty.
+--
+-- See also: <https://en.wikipedia.org/wiki/Dice-S%C3%B8rensen_coefficient>
+--
+-- @since 1.0.0
+sorensenDice :: Text -> Text -> Ratio Int
+sorensenDice a b =
+  if d == 0
+    then 1 % 1
+    else 2 * intersectionSize (mkTextMap a) (mkTextMap b) % d
+  where
+    d = T.length a + T.length b
 
 -- | Make a map from 'Char' to 'Int' representing how many times the 'Char'
 -- appears in the input 'Text'.

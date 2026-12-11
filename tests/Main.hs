@@ -218,6 +218,20 @@ spec = do
     testPair jaccard "lucky" "lucky" (1 % 1)
     testPair jaccard "" "lucky" (0 % 1)
     testPair jaccard "" "" (1 % 1)
+  describe "sorensenDice" $ do
+    testDefinition sorensenDice sorensenDiceDefinition
+    testSwap sorensenDice
+    it "is 2J / (1 + J) where J is jaccard" $
+      property $ \a b ->
+        let j = jaccard a b
+         in sorensenDice a b === 2 * j / (1 + j)
+    testPair sorensenDice "xxx" "xyx" (2 % 3)
+    testPair sorensenDice "night" "nacht" (3 % 5)
+    testPair sorensenDice "context" "contact" (5 % 7)
+    testPair sorensenDice "a😀c" "abc" (2 % 3)
+    testPair sorensenDice "lucky" "lucky" (1 % 1)
+    testPair sorensenDice "" "lucky" (0 % 1)
+    testPair sorensenDice "" "" (1 % 1)
 
 -- | Test that given function agrees with its definition on 'String's.
 testDefinition ::
@@ -419,6 +433,14 @@ jaccardDefinition a b
   | otherwise = common a b % d
   where
     d = length a + length b - common a b
+
+-- | The Sørensen-Dice coefficient of the multisets of characters.
+sorensenDiceDefinition :: String -> String -> Ratio Int
+sorensenDiceDefinition a b
+  | d == 0 = 1
+  | otherwise = 2 * common a b % d
+  where
+    d = length a + length b
 
 -- | The Jaro similarity by its definition.
 jaroDefinition :: String -> String -> Ratio Int
