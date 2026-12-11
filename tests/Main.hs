@@ -110,6 +110,28 @@ spec = do
     testPair unrestrictedDamerauLevenshteinNorm "red" "wax" (0 % 1)
     testPair unrestrictedDamerauLevenshteinNorm "lucky" "lucky" (1 % 1)
     testPair unrestrictedDamerauLevenshteinNorm "" "" (1 % 1)
+  describe "indel" $ do
+    testDefinition indel indelDefinition
+    testOperations indel [deletions, insertions]
+    testSwap indel
+    testTriangle indel
+    testPair indel "kitten" "sitting" 5
+    testPair indel "night" "nacht" 4
+    testPair indel "red" "wax" 6
+    testPair indel "a😀c" "abc" 2
+    testPair indel "lucky" "lucky" 0
+    testPair indel "" "lucky" 5
+    testPair indel "" "" 0
+  describe "indelNorm" $ do
+    testDefinition indelNorm indelNormDefinition
+    testSwap indelNorm
+    testPair indelNorm "kitten" "sitting" (8 % 13)
+    testPair indelNorm "night" "nacht" (3 % 5)
+    testPair indelNorm "red" "wax" (0 % 1)
+    testPair indelNorm "a😀c" "abc" (2 % 3)
+    testPair indelNorm "lucky" "lucky" (1 % 1)
+    testPair indelNorm "" "lucky" (0 % 1)
+    testPair indelNorm "" "" (1 % 1)
   describe "hamming" $ do
     testDefinition hamming hammingDefinition
     testSwap hamming
@@ -316,6 +338,29 @@ unrestrictedDistance a b = d ! (m, n)
              | k <- take 1 [k | k <- [i - 1, i - 2 .. 1], x ! k == y ! j],
                l <- take 1 [l | l <- [j - 1, j - 2 .. 1], y ! l == x ! i]
              ]
+
+-- | The indel distance by the length of the longest common subsequence.
+indelDefinition :: String -> String -> Int
+indelDefinition a b = m + n - 2 * l ! (m, n)
+  where
+    m = length a
+    n = length b
+    x = listArray (1, m) a
+    y = listArray (1, n) b
+    l = listArray ((0, 0), (m, n)) [lcs i j | i <- [0 .. m], j <- [0 .. n]]
+    lcs 0 _ = 0
+    lcs _ 0 = 0
+    lcs i j
+      | x ! i == y ! j = l ! (i - 1, j - 1) + 1
+      | otherwise = max (l ! (i - 1, j)) (l ! (i, j - 1))
+
+-- | Normalize the indel distance by the sum of the lengths of the inputs.
+indelNormDefinition :: String -> String -> Ratio Int
+indelNormDefinition a b
+  | s == 0 = 1
+  | otherwise = 1 - indelDefinition a b % s
+  where
+    s = length a + length b
 
 -- | The alphabet of the short inputs of 'testOperations'.
 alphabet :: String

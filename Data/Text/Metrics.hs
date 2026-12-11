@@ -25,6 +25,8 @@ module Data.Text.Metrics
     damerauLevenshteinNorm,
     unrestrictedDamerauLevenshtein,
     unrestrictedDamerauLevenshteinNorm,
+    indel,
+    indelNorm,
 
     -- * Treating inputs like sets
     overlap,
@@ -294,6 +296,71 @@ unrestrictedDamerauLevenshtein_ a b
     lenb = T.length b
     lenm = max lena lenb
 {-# INLINE unrestrictedDamerauLevenshtein_ #-}
+
+-- | Return the indel distance between two 'Text' values, the minimal number
+-- of insertions and deletions necessary to transform one string into
+-- another. It is the sum of the lengths of the strings less twice the
+-- length of their longest common subsequence.
+--
+-- See also: <https://en.wikipedia.org/wiki/Longest_common_subsequence>.
+--
+-- @since 1.0.0
+indel :: Text -> Text -> Int
+indel a b = fst (indel_ a b)
+
+-- | Return the normalized indel similarity between two 'Text' values, 1
+-- less 'indel' over the sum of their lengths, or twice the length of their
+-- longest common subsequence over the sum of their lengths. 0 signifies no
+-- similarity between the strings, while 1 means exact match.
+--
+-- See also: <https://en.wikipedia.org/wiki/Longest_common_subsequence>.
+--
+-- @since 1.0.0
+indelNorm :: Text -> Text -> Ratio Int
+indelNorm = norm indel_
+
+-- | An internal helper, returns the indel distance as the first element of
+-- the tuple and the sum of the lengths of the two inputs as the second
+-- element of the tuple.
+indel_ :: Text -> Text -> (Int, Int)
+indel_ a b
+  | T.null a = (lenb, lens)
+  | T.null b = (lena, lens)
+  | otherwise = runST $ do
+      let v_len = lenb + 1
+      v <- P.newPrimArray (v_len * 2)
+      let gov !i =
+            when (i < v_len) $ do
+              P.writePrimArray v i i
+              gov (i + 1)
+          goi !i !na !v0 !v1 =
+            when (i < lena) $ do
+              let !(TU.Iter ai da) = TU.iter a na
+                  goj !j !nb =
+                    when (j < lenb) $ do
+                      let !(TU.Iter bj db) = TU.iter b nb
+                      if ai == bj
+                        then do
+                          z <- P.readPrimArray v (v0 + j)
+                          P.writePrimArray v (v1 + j + 1) z
+                          goj (j + 1) (nb + db)
+                        else do
+                          x <- P.readPrimArray v (v1 + j)
+                          y <- P.readPrimArray v (v0 + j + 1)
+                          P.writePrimArray v (v1 + j + 1) (1 + min x y)
+                          goj (j + 1) (nb + db)
+              P.writePrimArray v v1 (i + 1)
+              goj 0 0
+              goi (i + 1) (na + da) v1 v0
+      gov 0
+      goi 0 0 0 v_len
+      ld <- P.readPrimArray v (lenb + if even lena then 0 else v_len)
+      return (ld, lens)
+  where
+    lena = T.length a
+    lenb = T.length b
+    lens = lena + lenb
+{-# INLINE indel_ #-}
 
 ----------------------------------------------------------------------------
 -- Treating inputs like sets

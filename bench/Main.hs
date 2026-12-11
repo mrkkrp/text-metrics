@@ -23,6 +23,8 @@ main =
       metric
         "unrestrictedDamerauLevenshteinNorm"
         unrestrictedDamerauLevenshteinNorm,
+      metric "indel" indel,
+      metric "indelNorm" indelNorm,
       metric "overlap" overlap,
       metric "jaccard" jaccard,
       metric "hamming" hamming,
