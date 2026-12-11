@@ -1,5 +1,10 @@
 ## Unreleased
 
+* Added `unrestrictedDamerauLevenshtein` and
+  `unrestrictedDamerauLevenshteinNorm`, which, unlike `damerauLevenshtein`,
+  let a substring be edited more than once and satisfy the triangle
+  inequality. [PR 68](https://github.com/mrkkrp/text-metrics/pull/68).
+
 * `jaro` and `jaroWinkler` now count transpositions as half the number of
   matching characters that are out of order, rounded down as in Winkler's
   `strcmp95`. They used to count every match that comes before an earlier

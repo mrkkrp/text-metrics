@@ -15,6 +15,8 @@ The current version of the package implements:
 * [Damerau-Levenshtein distance](https://en.wikipedia.org/wiki/Damerau%E2%80%93Levenshtein_distance)
   (optimal string alignment)
 * [Normalized Damerau-Levenshtein similarity](https://en.wikipedia.org/wiki/Damerau%E2%80%93Levenshtein_distance)
+* [Unrestricted Damerau-Levenshtein distance](https://en.wikipedia.org/wiki/Damerau%E2%80%93Levenshtein_distance)
+* [Normalized unrestricted Damerau-Levenshtein similarity](https://en.wikipedia.org/wiki/Damerau%E2%80%93Levenshtein_distance)
 * [Hamming distance](https://en.wikipedia.org/wiki/Hamming_distance)
 * [Jaro similarity](https://en.wikipedia.org/wiki/Jaro%E2%80%93Winkler_distance)
 * [Jaro-Winkler similarity](https://en.wikipedia.org/wiki/Jaro%E2%80%93Winkler_distance)

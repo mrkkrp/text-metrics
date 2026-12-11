@@ -17,6 +17,12 @@ main =
       metric "levenshteinNorm" levenshteinNorm,
       metric "damerauLevenshtein" damerauLevenshtein,
       metric "damerauLevenshteinNorm" damerauLevenshteinNorm,
+      metric
+        "unrestrictedDamerauLevenshtein"
+        unrestrictedDamerauLevenshtein,
+      metric
+        "unrestrictedDamerauLevenshteinNorm"
+        unrestrictedDamerauLevenshteinNorm,
       metric "overlap" overlap,
       metric "jaccard" jaccard,
       metric "hamming" hamming,
