@@ -132,6 +132,33 @@ spec = do
     testPair indelNorm "lucky" "lucky" (1 % 1)
     testPair indelNorm "" "lucky" (0 % 1)
     testPair indelNorm "" "" (1 % 1)
+  describe "overlapGrams" $ do
+    testGrams overlapGrams overlapDefinition overlap
+    testSwap (overlapGrams 2)
+    testPair (overlapGrams 2) "night" "nacht" (1 % 2)
+    testPair (overlapGrams 2) "listen" "silent" (1 % 7)
+    testPair (overlapGrams 2) "a" "b" (0 % 1)
+    testPair (overlapGrams 3) "a😀c" "a😀c" (1 % 1)
+    testPair (overlapGrams 2) "" "lucky" (1 % 1)
+    testPair (overlapGrams 2) "" "" (1 % 1)
+  describe "jaccardGrams" $ do
+    testGrams jaccardGrams jaccardDefinition jaccard
+    testSwap (jaccardGrams 2)
+    testPair (jaccardGrams 2) "night" "nacht" (1 % 3)
+    testPair (jaccardGrams 2) "listen" "silent" (1 % 13)
+    testPair (jaccardGrams 2) "a" "b" (0 % 1)
+    testPair (jaccardGrams 3) "a😀c" "a😀c" (1 % 1)
+    testPair (jaccardGrams 2) "" "lucky" (0 % 1)
+    testPair (jaccardGrams 2) "" "" (1 % 1)
+  describe "sorensenDiceGrams" $ do
+    testGrams sorensenDiceGrams sorensenDiceDefinition sorensenDice
+    testSwap (sorensenDiceGrams 2)
+    testPair (sorensenDiceGrams 2) "night" "nacht" (1 % 2)
+    testPair (sorensenDiceGrams 2) "listen" "silent" (1 % 7)
+    testPair (sorensenDiceGrams 2) "a" "b" (0 % 1)
+    testPair (sorensenDiceGrams 3) "a😀c" "a😀c" (1 % 1)
+    testPair (sorensenDiceGrams 2) "" "lucky" (0 % 1)
+    testPair (sorensenDiceGrams 2) "" "" (1 % 1)
   describe "hamming" $ do
     testDefinition hamming hammingDefinition
     testSwap hamming
@@ -271,6 +298,26 @@ testOperations f operations =
                       `Set.difference` seen
                in go (n + 1) (Set.toList next) (seen <> next)
     expand x = concatMap ($ x) operations
+
+-- | Test that a coefficient of q-grams agrees with the coefficient of the
+-- multisets of q-grams, and with the given coefficient of characters for
+-- @q = 1@.
+testGrams ::
+  -- | Function to test
+  (Int -> Text -> Text -> Ratio Int) ->
+  -- | Coefficient of multisets
+  ([[Maybe Char]] -> [[Maybe Char]] -> Ratio Int) ->
+  -- | Coefficient of characters
+  (Text -> Text -> Ratio Int) ->
+  SpecWith ()
+testGrams f g h = do
+  it "agrees with the definition" $
+    forAll (choose (-1, 5)) $ \q ->
+      property $ \a b ->
+        f q a b === g (grams q (T.unpack a)) (grams q (T.unpack b))
+  it "agrees with the coefficient of characters for q = 1" $
+    property $ \a b ->
+      f 1 a b === h a b
 
 -- | Test that a distance satisfies the triangle inequality.
 testTriangle :: (Text -> Text -> Int) -> SpecWith ()
@@ -414,33 +461,43 @@ hammingDefinition a b
   | length a == length b = Just (length (filter id (zipWith (/=) a b)))
   | otherwise = Nothing
 
--- | The size of the multiset intersection of the characters of the inputs.
-common :: String -> String -> Int
+-- | The size of the multiset intersection of the elements of the inputs.
+common :: Eq a => [a] -> [a] -> Int
 common a b = length (a \\ (a \\ b))
 
--- | The overlap coefficient of the multisets of characters.
-overlapDefinition :: String -> String -> Ratio Int
+-- | The overlap coefficient of multisets.
+overlapDefinition :: Eq a => [a] -> [a] -> Ratio Int
 overlapDefinition a b
   | d == 0 = 1
   | otherwise = common a b % d
   where
     d = min (length a) (length b)
 
--- | The Jaccard similarity coefficient of the multisets of characters.
-jaccardDefinition :: String -> String -> Ratio Int
+-- | The Jaccard similarity coefficient of multisets.
+jaccardDefinition :: Eq a => [a] -> [a] -> Ratio Int
 jaccardDefinition a b
   | d == 0 = 1
   | otherwise = common a b % d
   where
     d = length a + length b - common a b
 
--- | The Sørensen-Dice coefficient of the multisets of characters.
-sorensenDiceDefinition :: String -> String -> Ratio Int
+-- | The Sørensen-Dice coefficient of multisets.
+sorensenDiceDefinition :: Eq a => [a] -> [a] -> Ratio Int
 sorensenDiceDefinition a b
   | d == 0 = 1
   | otherwise = 2 * common a b % d
   where
     d = length a + length b
+
+-- | The q-grams of a string, with 'Nothing' for the markers that pad it.
+grams :: Int -> String -> [[Maybe Char]]
+grams q s
+  | null s = []
+  | otherwise = [take q' (drop i padded) | i <- [0 .. length padded - q']]
+  where
+    q' = max 1 q
+    padded = pad <> fmap Just s <> pad
+    pad = replicate (q' - 1) Nothing
 
 -- | The Jaro similarity by its definition.
 jaroDefinition :: String -> String -> Ratio Int

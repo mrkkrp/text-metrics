@@ -33,6 +33,12 @@ module Data.Text.Metrics
     jaccard,
     sorensenDice,
 
+    -- * Treating q-grams of inputs like sets
+    -- $qgrams
+    overlapGrams,
+    jaccardGrams,
+    sorensenDiceGrams,
+
     -- * Other
     hamming,
     jaro,
@@ -424,14 +430,104 @@ mkTextMap = T.foldl' f M.empty
 {-# INLINE mkTextMap #-}
 
 -- | Return intersection size between two 'Text'-maps.
-intersectionSize :: Map Char Int -> Map Char Int -> Int
+intersectionSize :: Ord k => Map k Int -> Map k Int -> Int
 intersectionSize a b = M.foldl' (+) 0 (M.intersectionWith min a b)
 {-# INLINE intersectionSize #-}
 
 -- | Return union size between two 'Text'-maps.
-unionSize :: Map Char Int -> Map Char Int -> Int
+unionSize :: Ord k => Map k Int -> Map k Int -> Int
 unionSize a b = M.foldl' (+) 0 (M.unionWith max a b)
 {-# INLINE unionSize #-}
+
+----------------------------------------------------------------------------
+-- Treating q-grams of inputs like sets
+
+-- $qgrams
+--
+-- The q-grams of a 'Text' value are the runs of @q@ consecutive characters
+-- of the value padded with @q - 1@ markers at both ends, so that every
+-- character of a non-empty value is in @q@ of them, while the empty value
+-- has none. A @q@ less than 1 is taken as 1, which makes the q-grams the
+-- characters themselves.
+
+-- | Return the overlap coefficient for the multisets of q-grams of two
+-- 'Text' values, which 'overlap' is for @q = 1@. Returned value is in the
+-- range from 0 (no similarity) to 1 (exact match). Return 1 if either
+-- 'Text' value is empty.
+--
+-- See also: <https://en.wikipedia.org/wiki/Overlap_coefficient>.
+--
+-- @since 1.0.0
+overlapGrams :: Int -> Text -> Text -> Ratio Int
+overlapGrams q a b =
+  if d == 0
+    then 1 % 1
+    else intersectionSize (mkGramMap q a) (mkGramMap q b) % d
+  where
+    d = min (gramCount q a) (gramCount q b)
+
+-- | Return the Jaccard similarity coefficient for the multisets of
+-- q-grams of two 'Text' values, which 'jaccard' is for @q = 1@. Returned
+-- value is in the range from 0 (no similarity) to 1 (exact match). Return
+-- 1 if both 'Text' values are empty.
+--
+-- See also: <https://en.wikipedia.org/wiki/Jaccard_index>
+--
+-- @since 1.0.0
+jaccardGrams :: Int -> Text -> Text -> Ratio Int
+jaccardGrams q a b =
+  if d == 0
+    then 1 % 1
+    else intersectionSize ma mb % d
+  where
+    ma = mkGramMap q a
+    mb = mkGramMap q b
+    d = unionSize ma mb
+
+-- | Return the Sørensen-Dice coefficient for the multisets of q-grams of
+-- two 'Text' values, which 'sorensenDice' is for @q = 1@. Returned value is
+-- in the range from 0 (no similarity) to 1 (exact match). Return 1 if both
+-- 'Text' values are empty.
+--
+-- See also: <https://en.wikipedia.org/wiki/Dice-S%C3%B8rensen_coefficient>
+--
+-- @since 1.0.0
+sorensenDiceGrams :: Int -> Text -> Text -> Ratio Int
+sorensenDiceGrams q a b =
+  if d == 0
+    then 1 % 1
+    else 2 * intersectionSize (mkGramMap q a) (mkGramMap q b) % d
+  where
+    d = gramCount q a + gramCount q b
+
+-- | Make a map from the q-grams of a 'Text' value to how many times they
+-- occur in it. A q-gram is represented by how many markers it starts
+-- with, the characters of the value it holds, and how many markers it ends
+-- with.
+mkGramMap :: Int -> Text -> Map (Int, Text, Int) Int
+mkGramMap q t@(T.Text arr off _)
+  | n == 0 = M.empty
+  | otherwise = go (1 - q') 0 (TU.iter_ t 0) M.empty
+  where
+    q' = max 1 q
+    n = T.length t
+    go !s !olo !ohi !m
+      | s < n =
+          let lo = max 0 s
+              hi = min n (s + q')
+              g = (lo - s, T.Text arr (off + olo) (ohi - olo), s + q' - hi)
+           in go
+                (s + 1)
+                (if s >= 0 then olo + TU.iter_ t olo else olo)
+                (if s + q' < n then ohi + TU.iter_ t ohi else ohi)
+                (M.insertWith (+) g 1 m)
+      | otherwise = m
+{-# INLINE mkGramMap #-}
+
+-- | Return the number of q-grams of a 'Text' value.
+gramCount :: Int -> Text -> Int
+gramCount q t = if T.null t then 0 else T.length t + max 1 q - 1
+{-# INLINE gramCount #-}
 
 ----------------------------------------------------------------------------
 -- Other
