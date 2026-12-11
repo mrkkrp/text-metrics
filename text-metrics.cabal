@@ -66,6 +66,7 @@ test-suite tests
   hs-source-dirs: tests
   build-depends:
     array >=0.5 && <0.6,
+    containers >=0.5 && <0.9,
     hspec >=2.0 && <3,
     QuickCheck >=2.8 && <3,
     text-metrics,

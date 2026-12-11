@@ -23,6 +23,8 @@ module Data.Text.Metrics
     levenshteinNorm,
     damerauLevenshtein,
     damerauLevenshteinNorm,
+    unrestrictedDamerauLevenshtein,
+    unrestrictedDamerauLevenshteinNorm,
 
     -- * Treating inputs like sets
     overlap,
@@ -194,6 +196,104 @@ damerauLevenshtein_ a b
     lenb = T.length b
     lenm = max lena lenb
 {-# INLINE damerauLevenshtein_ #-}
+
+-- | Return the unrestricted Damerau-Levenshtein distance between two 'Text'
+-- values. The function works like 'damerauLevenshtein', but a substring
+-- may be edited more than once, so that the distance between “ca” and
+-- “abc” is 2 and the distance satisfies the triangle inequality.
+--
+-- Unlike the other Levenshtein variants, which take /O(n)/ memory, this
+-- function takes /O(mn)/ memory.
+--
+-- See also: <https://en.wikipedia.org/wiki/Damerau%E2%80%93Levenshtein_distance>.
+--
+-- @since 1.0.0
+unrestrictedDamerauLevenshtein :: Text -> Text -> Int
+unrestrictedDamerauLevenshtein a b =
+  fst (unrestrictedDamerauLevenshtein_ a b)
+
+-- | Return the normalized unrestricted Damerau-Levenshtein similarity
+-- between two 'Text' values, 1 less 'unrestrictedDamerauLevenshtein' over
+-- the length of the longer one. 0 signifies no similarity between the
+-- strings, while 1 means exact match.
+--
+-- See also: <https://en.wikipedia.org/wiki/Damerau%E2%80%93Levenshtein_distance>.
+--
+-- @since 1.0.0
+unrestrictedDamerauLevenshteinNorm :: Text -> Text -> Ratio Int
+unrestrictedDamerauLevenshteinNorm = norm unrestrictedDamerauLevenshtein_
+
+-- | An internal helper, returns the unrestricted Damerau-Levenshtein
+-- distance as the first element of the tuple and max length of the two
+-- inputs as the second element of the tuple.
+--
+-- This is the algorithm of Lowrance and Wagner: the characters of the
+-- second input are numbered so that the row where each of them last
+-- occurred in the first input can be kept in an array.
+unrestrictedDamerauLevenshtein_ :: Text -> Text -> (Int, Int)
+unrestrictedDamerauLevenshtein_ a b
+  | T.null a = (lenb, lenm)
+  | T.null b = (lena, lenm)
+  | otherwise = runST $ do
+      let w = lenb + 1
+      ys <- P.newPrimArray lenb
+      let goy !j !nb !alphabet
+            | j < lenb = do
+                let !(TU.Iter bj db) = TU.iter b nb
+                case M.lookup bj alphabet of
+                  Just y -> do
+                    P.writePrimArray ys j y
+                    goy (j + 1) (nb + db) alphabet
+                  Nothing -> do
+                    let y = M.size alphabet
+                    P.writePrimArray ys j y
+                    goy (j + 1) (nb + db) (M.insert bj y alphabet)
+            | otherwise = return alphabet
+      alphabet <- goy 0 0 M.empty
+      rows <- P.newPrimArray (M.size alphabet)
+      P.setPrimArray rows 0 (M.size alphabet) 0
+      v <- P.newPrimArray ((lena + 1) * w)
+      let gov !j =
+            when (j <= lenb) $ do
+              P.writePrimArray v j j
+              gov (j + 1)
+          goi !i !na =
+            when (i <= lena) $ do
+              let !(TU.Iter ai da) = TU.iter a na
+                  x = M.findWithDefault (-1) ai alphabet
+                  r = i * w
+                  goj !j !l =
+                    when (j <= lenb) $ do
+                      y <- P.readPrimArray ys (j - 1)
+                      k <- P.readPrimArray rows y
+                      let cost = if x == y then 0 else 1
+                      p <- (+ cost) <$> P.readPrimArray v (r - w + j - 1)
+                      q <- (+ 1) <$> P.readPrimArray v (r + j - 1)
+                      s <- (+ 1) <$> P.readPrimArray v (r - w + j)
+                      let g = min p (min q s)
+                      e <-
+                        if k > 0 && l > 0
+                          then do
+                            t <- P.readPrimArray v ((k - 1) * w + l - 1)
+                            return
+                              (min g (t + (i - k - 1) + 1 + (j - l - 1)))
+                          else return g
+                      P.writePrimArray v (r + j) e
+                      goj (j + 1) (if x == y then j else l)
+              P.writePrimArray v r i
+              goj 1 0
+              when (x >= 0) $
+                P.writePrimArray rows x i
+              goi (i + 1) (na + da)
+      gov 0
+      goi 1 0
+      ld <- P.readPrimArray v (lena * w + lenb)
+      return (ld, lenm)
+  where
+    lena = T.length a
+    lenb = T.length b
+    lenm = max lena lenb
+{-# INLINE unrestrictedDamerauLevenshtein_ #-}
 
 ----------------------------------------------------------------------------
 -- Treating inputs like sets

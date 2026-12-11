@@ -4,8 +4,9 @@
 module Main (main) where
 
 import Data.Array
-import Data.List ((\\))
+import Data.List (inits, tails, (\\))
 import Data.Ratio
+import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
 import Test.Hspec
@@ -38,7 +39,9 @@ spec :: Spec
 spec = do
   describe "levenshtein" $ do
     testDefinition levenshtein (editDistance False)
+    testOperations levenshtein [deletions, insertions, substitutions]
     testSwap levenshtein
+    testTriangle levenshtein
     context "with concrete examples" $ do
       testPair levenshtein "kitten" "sitting" 3
       testPair levenshtein "cake" "drake" 2
@@ -81,6 +84,32 @@ spec = do
     testPair damerauLevenshteinNorm "a😀c" "abc" (2 % 3)
     testPair damerauLevenshteinNorm "lucky" "lucky" (1 % 1)
     testPair damerauLevenshteinNorm "" "" (1 % 1)
+  describe "unrestrictedDamerauLevenshtein" $ do
+    testDefinition unrestrictedDamerauLevenshtein unrestrictedDistance
+    testOperations
+      unrestrictedDamerauLevenshtein
+      [deletions, insertions, substitutions, transpositions]
+    testSwap unrestrictedDamerauLevenshtein
+    testTriangle unrestrictedDamerauLevenshtein
+    testPair unrestrictedDamerauLevenshtein "veryvery long" "very long" 4
+    testPair unrestrictedDamerauLevenshtein "thing" "think" 1
+    testPair unrestrictedDamerauLevenshtein "nose" "ones" 2
+    testPair unrestrictedDamerauLevenshtein "thing" "sign" 3
+    testPair unrestrictedDamerauLevenshtein "ca" "abc" 2
+    testPair unrestrictedDamerauLevenshtein "red" "wax" 3
+    testPair unrestrictedDamerauLevenshtein "a😀c" "abc" 1
+    testPair unrestrictedDamerauLevenshtein "lucky" "lucky" 0
+    testPair unrestrictedDamerauLevenshtein "" "" 0
+  describe "unrestrictedDamerauLevenshteinNorm" $ do
+    testDefinition
+      unrestrictedDamerauLevenshteinNorm
+      (normalized unrestrictedDistance)
+    testSwap unrestrictedDamerauLevenshteinNorm
+    testPair unrestrictedDamerauLevenshteinNorm "ca" "abc" (1 % 3)
+    testPair unrestrictedDamerauLevenshteinNorm "nose" "ones" (1 % 2)
+    testPair unrestrictedDamerauLevenshteinNorm "red" "wax" (0 % 1)
+    testPair unrestrictedDamerauLevenshteinNorm "lucky" "lucky" (1 % 1)
+    testPair unrestrictedDamerauLevenshteinNorm "" "" (1 % 1)
   describe "hamming" $ do
     testDefinition hamming hammingDefinition
     testSwap hamming
@@ -181,6 +210,39 @@ testDefinition f g =
     property $ \a b ->
       f a b === g (T.unpack a) (T.unpack b)
 
+-- | Test that a distance is the least number of the given operations that
+-- turn one input into the other, on short inputs of a small alphabet.
+testOperations ::
+  -- | Distance to test
+  (Text -> Text -> Int) ->
+  -- | Operations that it counts
+  [String -> [String]] ->
+  SpecWith ()
+testOperations f operations =
+  it "is the least number of operations" $
+    forAll short $ \a ->
+      forAll short $ \b ->
+        f (T.pack a) (T.pack b) === steps a b
+  where
+    short = resize 4 (listOf (elements alphabet))
+    steps a b = go 0 [a] (Set.singleton a)
+      where
+        go n frontier seen
+          | b `elem` frontier = n
+          | otherwise =
+              let next =
+                    Set.fromList (concatMap expand frontier)
+                      `Set.difference` seen
+               in go (n + 1) (Set.toList next) (seen <> next)
+    expand x = concatMap ($ x) operations
+
+-- | Test that a distance satisfies the triangle inequality.
+testTriangle :: (Text -> Text -> Int) -> SpecWith ()
+testTriangle f =
+  it "satisfies the triangle inequality" $
+    property $ \a b c ->
+      f a c <= f a b + f b c
+
 -- | Test that given function returns the same results when order of
 -- arguments is swapped.
 testSwap :: (Eq a, Show a) => (Text -> Text -> a) -> SpecWith ()
@@ -209,7 +271,7 @@ testPair f a b r =
 -- | The Levenshtein distance, or, when the flag is set, the optimal string
 -- alignment distance, by the recurrence that defines it.
 editDistance :: Bool -> String -> String -> Int
-editDistance transpositions a b = d ! (m, n)
+editDistance withTranspositions a b = d ! (m, n)
   where
     m = length a
     n = length b
@@ -225,12 +287,59 @@ editDistance transpositions a b = d ! (m, n)
           d ! (i - 1, j - 1) + fromEnum (x ! i /= y ! j)
         ]
           <> [ d ! (i - 2, j - 2) + 1
-             | transpositions,
+             | withTranspositions,
                i > 1,
                j > 1,
                x ! i == y ! (j - 1),
                x ! (i - 1) == y ! j
              ]
+
+-- | The unrestricted Damerau-Levenshtein distance by the recurrence of
+-- Lowrance and Wagner.
+unrestrictedDistance :: String -> String -> Int
+unrestrictedDistance a b = d ! (m, n)
+  where
+    m = length a
+    n = length b
+    x = listArray (1, m) a
+    y = listArray (1, n) b
+    d = listArray ((0, 0), (m, n)) [dist i j | i <- [0 .. m], j <- [0 .. n]]
+    dist i 0 = i
+    dist 0 j = j
+    dist i j =
+      minimum $
+        [ d ! (i - 1, j) + 1,
+          d ! (i, j - 1) + 1,
+          d ! (i - 1, j - 1) + fromEnum (x ! i /= y ! j)
+        ]
+          <> [ d ! (k - 1, l - 1) + (i - k - 1) + 1 + (j - l - 1)
+             | k <- take 1 [k | k <- [i - 1, i - 2 .. 1], x ! k == y ! j],
+               l <- take 1 [l | l <- [j - 1, j - 2 .. 1], y ! l == x ! i]
+             ]
+
+-- | The alphabet of the short inputs of 'testOperations'.
+alphabet :: String
+alphabet = "abc"
+
+-- | Every way to split a string in two.
+splits :: String -> [(String, String)]
+splits s = zip (inits s) (tails s)
+
+-- | The strings that deleting a character makes.
+deletions :: String -> [String]
+deletions s = [l <> r | (l, _ : r) <- splits s]
+
+-- | The strings that inserting a character of 'alphabet' makes.
+insertions :: String -> [String]
+insertions s = [l <> (c : r) | (l, r) <- splits s, c <- alphabet]
+
+-- | The strings that substituting a character of 'alphabet' makes.
+substitutions :: String -> [String]
+substitutions s = [l <> (c : r) | (l, _ : r) <- splits s, c <- alphabet]
+
+-- | The strings that transposing two adjacent characters makes.
+transpositions :: String -> [String]
+transpositions s = [l <> (y : x : r) | (l, x : y : r) <- splits s]
 
 -- | Normalize a distance by the length of the longer input.
 normalized :: (String -> String -> Int) -> String -> String -> Ratio Int
