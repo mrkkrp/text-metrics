@@ -11,12 +11,6 @@
 --
 -- The module provides efficient implementations of various string metric
 -- algorithms. It works with strict 'Text' values.
---
--- __Note__: before version /0.3.0/ the package used C implementations of
--- the algorithms under the hood. Beginning from version /0.3.0/, the
--- implementations are written in Haskell while staying almost as fast, see:
---
--- <https://markkarpov.com/post/migrating-text-metrics.html>
 module Data.Text.Metrics
   ( -- * Levenshtein variants
     levenshtein,
@@ -76,9 +70,6 @@ import GHC.Exts (inline)
 -- substitution.
 --
 -- See also: <https://en.wikipedia.org/wiki/Levenshtein_distance>.
---
--- __Heads up__, before version /0.3.0/ this function returned
--- 'Numeric.Natural'.
 levenshtein :: Text -> Text -> Int
 levenshtein a b = fst (levenshtein_ a b)
 
@@ -87,9 +78,6 @@ levenshtein a b = fst (levenshtein_ a b)
 -- similarity between the strings, while 1 means exact match.
 --
 -- See also: <https://en.wikipedia.org/wiki/Levenshtein_distance>.
---
--- __Heads up__, before version /0.3.0/ this function returned @'Ratio'
--- 'Numeric.Natural'@.
 levenshteinNorm :: Text -> Text -> Ratio Int
 levenshteinNorm = norm levenshtein_
 
@@ -149,9 +137,6 @@ levenshtein_ a b
 -- once, so the distance between “ca” and “abc” is 3 rather than 2.
 --
 -- See also: <https://en.wikipedia.org/wiki/Damerau%E2%80%93Levenshtein_distance>.
---
--- __Heads up__, before version /0.3.0/ this function returned
--- 'Numeric.Natural'.
 damerauLevenshtein :: Text -> Text -> Int
 damerauLevenshtein a b = fst (damerauLevenshtein_ a b)
 
@@ -160,9 +145,6 @@ damerauLevenshtein a b = fst (damerauLevenshtein_ a b)
 -- signifies no similarity between the strings, while 1 means exact match.
 --
 -- See also: <https://en.wikipedia.org/wiki/Damerau%E2%80%93Levenshtein_distance>.
---
--- __Heads up__, before version /0.3.0/ this function returned @'Ratio'
--- 'Numeric.Natural'@.
 damerauLevenshteinNorm :: Text -> Text -> Ratio Int
 damerauLevenshteinNorm = norm damerauLevenshtein_
 
@@ -823,9 +805,6 @@ gramCount q t = if T.null t then 0 else T.length t + max 1 q - 1
 -- or 'Nothing' will be returned.
 --
 -- See also: <https://en.wikipedia.org/wiki/Hamming_distance>.
---
--- __Heads up__, before version /0.3.0/ this function returned @'Maybe'
--- 'Numeric.Natural'@.
 hamming :: Text -> Text -> Maybe Int
 hamming a@(T.Text _ _ len) b =
   if T.length a == T.length b
@@ -864,9 +843,6 @@ hamming a@(T.Text _ _ len) b =
 -- See also: <https://en.wikipedia.org/wiki/Jaro%E2%80%93Winkler_distance>
 --
 -- @since 0.2.0
---
--- __Heads up__, before version /0.3.0/ this function returned @'Ratio'
--- 'Numeric.Natural'@.
 jaro :: Text -> Text -> Ratio Int
 jaro a b
   | T.null a && T.null b = 1 % 1
@@ -924,9 +900,6 @@ jaro a b
 -- See also: <https://en.wikipedia.org/wiki/Jaro%E2%80%93Winkler_distance>
 --
 -- @since 0.2.0
---
--- __Heads up__, before version /0.3.0/ this function returned @'Ratio'
--- 'Numeric.Natural'@.
 jaroWinkler :: Text -> Text -> Ratio Int
 jaroWinkler a b = dj + (1 % 10) * l * (1 - dj)
   where
