@@ -1,4 +1,4 @@
-## Unreleased
+## Text Metrics 1.0.0
 
 * Added `unrestrictedDamerauLevenshtein` and
   `unrestrictedDamerauLevenshteinNorm`, which, unlike `damerauLevenshtein`,
