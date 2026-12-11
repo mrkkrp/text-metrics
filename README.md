@@ -29,6 +29,9 @@ The current version of the package implements:
 * The overlap, Jaccard, and Sørensen-Dice coefficients of
   [q-grams](https://en.wikipedia.org/wiki/N-gram)
 
+The Levenshtein variants also come with versions that take a cutoff and
+stop as soon as the distance must exceed it.
+
 ## Comparison with the `edit-distance` package
 
 There is the

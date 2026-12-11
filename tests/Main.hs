@@ -132,6 +132,26 @@ spec = do
     testPair indelNorm "lucky" "lucky" (1 % 1)
     testPair indelNorm "" "lucky" (0 % 1)
     testPair indelNorm "" "" (1 % 1)
+  describe "levenshteinWithin" $ do
+    testWithin levenshteinWithin (editDistance False)
+    testPair (levenshteinWithin 3) "kitten" "sitting" (Just 3)
+    testPair (levenshteinWithin 2) "kitten" "sitting" Nothing
+    testPair (levenshteinWithin 0) "" "" (Just 0)
+  describe "damerauLevenshteinWithin" $ do
+    testWithin damerauLevenshteinWithin (editDistance True)
+    testPair (damerauLevenshteinWithin 1) "thing" "think" (Just 1)
+    testPair (damerauLevenshteinWithin 2) "ca" "abc" Nothing
+    testPair (damerauLevenshteinWithin 0) "" "" (Just 0)
+  describe "unrestrictedDamerauLevenshteinWithin" $ do
+    testWithin unrestrictedDamerauLevenshteinWithin unrestrictedDistance
+    testPair (unrestrictedDamerauLevenshteinWithin 2) "ca" "abc" (Just 2)
+    testPair (unrestrictedDamerauLevenshteinWithin 1) "ca" "abc" Nothing
+    testPair (unrestrictedDamerauLevenshteinWithin 0) "" "" (Just 0)
+  describe "indelWithin" $ do
+    testWithin indelWithin indelDefinition
+    testPair (indelWithin 5) "kitten" "sitting" (Just 5)
+    testPair (indelWithin 4) "kitten" "sitting" Nothing
+    testPair (indelWithin 0) "" "" (Just 0)
   describe "overlapGrams" $ do
     testGrams overlapGrams overlapDefinition overlap
     testSwap (overlapGrams 2)
@@ -318,6 +338,30 @@ testGrams f g h = do
   it "agrees with the coefficient of characters for q = 1" $
     property $ \a b ->
       f 1 a b === h a b
+
+-- | Test that a distance with a cutoff agrees with the definition of the
+-- distance where it is within the cutoff and gives 'Nothing' elsewhere.
+testWithin ::
+  -- | Function to test
+  (Int -> Text -> Text -> Maybe Int) ->
+  -- | Definition of the distance
+  (String -> String -> Int) ->
+  SpecWith ()
+testWithin f g = do
+  it "agrees with the definition within the cutoff" $
+    forAll (choose (-1, 12)) $ \k ->
+      property $ \a b ->
+        let d = distance a b
+         in f k a b === if d <= k then Just d else Nothing
+  it "gives the distance for the distance as the cutoff, and not for less" $
+    property $ \a b ->
+      let d = distance a b
+       in f d a b === Just d .&&. f (d - 1) a b === Nothing
+  it "gives the distance for any cutoff as large as maxBound" $
+    property $ \a b ->
+      f maxBound a b === Just (distance a b)
+  where
+    distance a b = g (T.unpack a) (T.unpack b)
 
 -- | Test that a distance satisfies the triangle inequality.
 testTriangle :: (Text -> Text -> Int) -> SpecWith ()

@@ -25,6 +25,12 @@ main =
         unrestrictedDamerauLevenshteinNorm,
       metric "indel" indel,
       metric "indelNorm" indelNorm,
+      metric "levenshteinWithin" (levenshteinWithin 3),
+      metric "damerauLevenshteinWithin" (damerauLevenshteinWithin 3),
+      metric
+        "unrestrictedDamerauLevenshteinWithin"
+        (unrestrictedDamerauLevenshteinWithin 3),
+      metric "indelWithin" (indelWithin 3),
       metric "overlap" overlap,
       metric "jaccard" jaccard,
       metric "sorensenDice" sorensenDice,

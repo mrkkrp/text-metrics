@@ -28,6 +28,12 @@ module Data.Text.Metrics
     indel,
     indelNorm,
 
+    -- * Levenshtein variants with a cutoff
+    levenshteinWithin,
+    damerauLevenshteinWithin,
+    unrestrictedDamerauLevenshteinWithin,
+    indelWithin,
+
     -- * Treating inputs like sets
     overlap,
     jaccard,
@@ -368,6 +374,285 @@ indel_ a b
     lenb = T.length b
     lens = lena + lenb
 {-# INLINE indel_ #-}
+
+----------------------------------------------------------------------------
+-- Levenshtein variants with a cutoff
+
+-- | Return the Levenshtein distance between two 'Text' values if it is at
+-- most the given cutoff and 'Nothing' otherwise. Only the cells of the
+-- table within the cutoff of its diagonal are computed, so this takes
+-- /O(kn)/ time for the cutoff @k@, and the computation stops as soon as
+-- the distance must exceed the cutoff.
+--
+-- @since 1.0.0
+levenshteinWithin :: Int -> Text -> Text -> Maybe Int
+levenshteinWithin k a b
+  | k < 0 || abs (lena - lenb) > k = Nothing
+  | T.null a = Just lenb
+  | T.null b = Just lena
+  | otherwise = runST $ do
+      let c = min k (lena + lenb)
+          v_len = lenb + 1
+      v <- P.newPrimArray (v_len * 2)
+      let gov !j =
+            when (j <= min lenb c) $ do
+              P.writePrimArray v j j
+              gov (j + 1)
+          goi !i !na !nbs !v0 !v1
+            | i < lena = do
+                let r = i + 1
+                    lo = max 0 (r - c)
+                    hi = min lenb (r + c)
+                    !(TU.Iter ai da) = TU.iter a na
+                    goj !j !nb !m
+                      | j <= hi = do
+                          let !(TU.Iter bj db) = TU.iter b nb
+                          x <-
+                            if ai == bj
+                              then P.readPrimArray v (v0 + j - 1)
+                              else do
+                                x <- P.readPrimArray v (v1 + j - 1)
+                                y <- P.readPrimArray v (v0 + j)
+                                z <- P.readPrimArray v (v0 + j - 1)
+                                return (1 + min x (min y z))
+                          P.writePrimArray v (v1 + j) x
+                          goj (j + 1) (nb + db) (min m x)
+                      | otherwise = return m
+                if lo == 0
+                  then P.writePrimArray v v1 r
+                  else P.writePrimArray v (v1 + lo - 1) (c + 1)
+                m <- goj (max 1 lo) nbs (if lo == 0 then r else c + 1)
+                when (hi < lenb) $
+                  P.writePrimArray v (v1 + hi + 1) (c + 1)
+                if m > c
+                  then return Nothing
+                  else
+                    goi
+                      (i + 1)
+                      (na + da)
+                      (if r > c then nbs + TU.iter_ b nbs else nbs)
+                      v1
+                      v0
+            | otherwise = do
+                d <- P.readPrimArray v (v0 + lenb)
+                return (if d <= c then Just d else Nothing)
+      gov 0
+      when (c < lenb) $
+        P.writePrimArray v (c + 1) (c + 1)
+      goi 0 0 0 0 v_len
+  where
+    lena = T.length a
+    lenb = T.length b
+
+-- | Return the Damerau-Levenshtein distance between two 'Text' values, as
+-- 'damerauLevenshtein' computes it, if it is at most the given cutoff and
+-- 'Nothing' otherwise. Only the cells of the table within the cutoff of
+-- its diagonal are computed, so this takes /O(kn)/ time for the cutoff
+-- @k@, and the computation stops as soon as the distance must exceed the
+-- cutoff.
+--
+-- @since 1.0.0
+damerauLevenshteinWithin :: Int -> Text -> Text -> Maybe Int
+damerauLevenshteinWithin k a b
+  | k < 0 || abs (lena - lenb) > k = Nothing
+  | T.null a = Just lenb
+  | T.null b = Just lena
+  | otherwise = runST $ do
+      let c = min k (lena + lenb)
+          v_len = lenb + 1
+      v <- VUM.unsafeNew (v_len * 3)
+      let gov !j =
+            when (j <= min lenb c) $ do
+              VUM.unsafeWrite v j j
+              gov (j + 1)
+          goi !i !na !ai_1 !nbs !bs_1 !pm !v0 !v1 !v2
+            | i < lena = do
+                let r = i + 1
+                    lo = max 0 (r - c)
+                    hi = min lenb (r + c)
+                    !(TU.Iter ai da) = TU.iter a na
+                    goj !j !nb !bj_1 !m
+                      | j <= hi = do
+                          let !(TU.Iter bj db) = TU.iter b nb
+                              cost = if ai == bj then 0 else 1
+                          x <- (+ 1) <$> VUM.unsafeRead v (v1 + j - 1)
+                          y <- (+ 1) <$> VUM.unsafeRead v (v0 + j)
+                          z <- (+ cost) <$> VUM.unsafeRead v (v0 + j - 1)
+                          let g = min x (min y z)
+                          e <-
+                            if ai == bj_1 && ai_1 == bj && i > 0 && j > 1
+                              then do
+                                val <- VUM.unsafeRead v (v2 + j - 2)
+                                return (min g (val + cost))
+                              else return g
+                          VUM.unsafeWrite v (v1 + j) e
+                          goj (j + 1) (nb + db) bj (min m e)
+                      | otherwise = return m
+                if lo == 0
+                  then VUM.unsafeWrite v v1 r
+                  else VUM.unsafeWrite v (v1 + lo - 1) (c + 1)
+                m <- goj (max 1 lo) nbs bs_1 (if lo == 0 then r else c + 1)
+                when (hi < lenb) $
+                  VUM.unsafeWrite v (v1 + hi + 1) (c + 1)
+                if m > c && pm > c
+                  then return Nothing
+                  else
+                    if r > c
+                      then do
+                        let !(TU.Iter bs dbs) = TU.iter b nbs
+                        goi (i + 1) (na + da) ai (nbs + dbs) bs m v1 v2 v0
+                      else goi (i + 1) (na + da) ai nbs bs_1 m v1 v2 v0
+            | otherwise = do
+                d <- VUM.unsafeRead v (v0 + lenb)
+                return (if d <= c then Just d else Nothing)
+      gov 0
+      when (c < lenb) $
+        VUM.unsafeWrite v (c + 1) (c + 1)
+      goi 0 0 'a' 0 'a' 0 0 v_len (v_len * 2)
+  where
+    lena = T.length a
+    lenb = T.length b
+
+-- | Return the unrestricted Damerau-Levenshtein distance between two
+-- 'Text' values if it is at most the given cutoff and 'Nothing' otherwise.
+-- Only the cells of the table within the cutoff of its diagonal are
+-- computed, so this takes /O(kn)/ time for the cutoff @k@, but still
+-- /O(mn)/ memory.
+--
+-- @since 1.0.0
+unrestrictedDamerauLevenshteinWithin :: Int -> Text -> Text -> Maybe Int
+unrestrictedDamerauLevenshteinWithin k a b
+  | k < 0 || abs (lena - lenb) > k = Nothing
+  | T.null a = Just lenb
+  | T.null b = Just lena
+  | otherwise = runST $ do
+      let c = min k (lena + lenb)
+          w = lenb + 1
+      ys <- P.newPrimArray lenb
+      let goy !j !nb !alphabet
+            | j < lenb = do
+                let !(TU.Iter bj db) = TU.iter b nb
+                case M.lookup bj alphabet of
+                  Just y -> do
+                    P.writePrimArray ys j y
+                    goy (j + 1) (nb + db) alphabet
+                  Nothing -> do
+                    let y = M.size alphabet
+                    P.writePrimArray ys j y
+                    goy (j + 1) (nb + db) (M.insert bj y alphabet)
+            | otherwise = return alphabet
+      alphabet <- goy 0 0 M.empty
+      rows <- P.newPrimArray (M.size alphabet)
+      P.setPrimArray rows 0 (M.size alphabet) 0
+      v <- P.newPrimArray ((lena + 1) * w)
+      P.setPrimArray v 0 ((lena + 1) * w) (c + 1)
+      let gov !j =
+            when (j <= min lenb c) $ do
+              P.writePrimArray v j j
+              gov (j + 1)
+          goi !i !na =
+            when (i <= lena) $ do
+              let !(TU.Iter ai da) = TU.iter a na
+                  x = M.findWithDefault (-1) ai alphabet
+                  r = i * w
+                  lo = max 1 (i - c)
+                  hi = min lenb (i + c)
+                  goj !j !l =
+                    when (j <= hi) $ do
+                      y <- P.readPrimArray ys (j - 1)
+                      k' <- P.readPrimArray rows y
+                      let cost = if x == y then 0 else 1
+                      p <- (+ cost) <$> P.readPrimArray v (r - w + j - 1)
+                      q <- (+ 1) <$> P.readPrimArray v (r + j - 1)
+                      s <- (+ 1) <$> P.readPrimArray v (r - w + j)
+                      let g = min p (min q s)
+                      e <-
+                        if k' > 0 && l > 0
+                          then do
+                            t <- P.readPrimArray v ((k' - 1) * w + l - 1)
+                            return
+                              (min g (t + (i - k' - 1) + 1 + (j - l - 1)))
+                          else return g
+                      P.writePrimArray v (r + j) e
+                      goj (j + 1) (if x == y then j else l)
+              when (i <= c) $
+                P.writePrimArray v r i
+              goj lo 0
+              when (x >= 0) $
+                P.writePrimArray rows x i
+              goi (i + 1) (na + da)
+      gov 0
+      goi 1 0
+      d <- P.readPrimArray v (lena * w + lenb)
+      return (if d <= c then Just d else Nothing)
+  where
+    lena = T.length a
+    lenb = T.length b
+
+-- | Return the indel distance between two 'Text' values if it is at most
+-- the given cutoff and 'Nothing' otherwise. Only the cells of the table
+-- within the cutoff of its diagonal are computed, so this takes /O(kn)/
+-- time for the cutoff @k@, and the computation stops as soon as the
+-- distance must exceed the cutoff.
+--
+-- @since 1.0.0
+indelWithin :: Int -> Text -> Text -> Maybe Int
+indelWithin k a b
+  | k < 0 || abs (lena - lenb) > k = Nothing
+  | T.null a = Just lenb
+  | T.null b = Just lena
+  | otherwise = runST $ do
+      let c = min k (lena + lenb)
+          v_len = lenb + 1
+      v <- P.newPrimArray (v_len * 2)
+      let gov !j =
+            when (j <= min lenb c) $ do
+              P.writePrimArray v j j
+              gov (j + 1)
+          goi !i !na !nbs !v0 !v1
+            | i < lena = do
+                let r = i + 1
+                    lo = max 0 (r - c)
+                    hi = min lenb (r + c)
+                    !(TU.Iter ai da) = TU.iter a na
+                    goj !j !nb !m
+                      | j <= hi = do
+                          let !(TU.Iter bj db) = TU.iter b nb
+                          x <-
+                            if ai == bj
+                              then P.readPrimArray v (v0 + j - 1)
+                              else do
+                                x <- P.readPrimArray v (v1 + j - 1)
+                                y <- P.readPrimArray v (v0 + j)
+                                return (1 + min x y)
+                          P.writePrimArray v (v1 + j) x
+                          goj (j + 1) (nb + db) (min m x)
+                      | otherwise = return m
+                if lo == 0
+                  then P.writePrimArray v v1 r
+                  else P.writePrimArray v (v1 + lo - 1) (c + 1)
+                m <- goj (max 1 lo) nbs (if lo == 0 then r else c + 1)
+                when (hi < lenb) $
+                  P.writePrimArray v (v1 + hi + 1) (c + 1)
+                if m > c
+                  then return Nothing
+                  else
+                    goi
+                      (i + 1)
+                      (na + da)
+                      (if r > c then nbs + TU.iter_ b nbs else nbs)
+                      v1
+                      v0
+            | otherwise = do
+                d <- P.readPrimArray v (v0 + lenb)
+                return (if d <= c then Just d else Nothing)
+      gov 0
+      when (c < lenb) $
+        P.writePrimArray v (c + 1) (c + 1)
+      goi 0 0 0 0 v_len
+  where
+    lena = T.length a
+    lenb = T.length b
 
 ----------------------------------------------------------------------------
 -- Treating inputs like sets

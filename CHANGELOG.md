@@ -19,6 +19,16 @@
   than q do not compare as equal. [PR
   68](https://github.com/mrkkrp/text-metrics/pull/68).
 
+* Added `levenshteinWithin`, `damerauLevenshteinWithin`,
+  `unrestrictedDamerauLevenshteinWithin`, and `indelWithin`, which give the
+  distance only if it is at most a cutoff. They compute only the cells
+  within the cutoff of the diagonal of the table and, except for the
+  unrestricted variant, stop as soon as the distance must exceed the
+  cutoff. With a cutoff of 3, they retire up to 600 times fewer
+  instructions than the distances in the benchmarks. [Issue
+  2](https://github.com/mrkkrp/text-metrics/issues/2), [PR
+  68](https://github.com/mrkkrp/text-metrics/pull/68).
+
 * `jaro` and `jaroWinkler` now count transpositions as half the number of
   matching characters that are out of order, rounded down as in Winkler's
   `strcmp95`. They used to count every match that comes before an earlier
