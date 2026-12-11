@@ -65,6 +65,38 @@ hamming                                    232000       2643849  substitutions
 hamming                                    232000       2643849  transpositions
 hamming                                     14400         50742  word first
 hamming                                     14400         42842  word second
+indel                                      912000      91303056  Cyrillic
+indel                                      640000      39677503  Japanese and emoji
+indel                                      656000      31482503  disjoint
+indel                                      208000        325262  empty
+indel                                      208000        520262  empty first
+indel                                      208000        531262  empty second
+indel                                      928000      80804056  equal
+indel                                      992000      88618056  insertions and deletions
+indel                                      228800      87041668  large alphabet
+indel                                      304000     130915372  long
+indel                                      315200     146533270  long disjoint
+indel                                      272000        795717  single character
+indel                                      928000      81110056  substitutions
+indel                                      928000      81092056  transpositions
+indel                                      304000       4003465  word first
+indel                                       32000       4348452  word second
+indelNorm                                 2144000      92965807  Cyrillic
+indelNorm                                 1984000      42861681  Japanese and emoji
+indelNorm                                 1720000      33680966  disjoint
+indelNorm                                  312000        391362  empty
+indelNorm                                 1272000       3478724  empty first
+indelNorm                                 1272000       3502724  empty second
+indelNorm                                 1064000      79005971  equal
+indelNorm                                 2336000      90339234  insertions and deletions
+indelNorm                                  346400      85719814  large alphabet
+indelNorm                                  449600     128237195  long
+indelNorm                                  421600     143476990  long disjoint
+indelNorm                                 1504000       4259466  single character
+indelNorm                                 2496000      83730764  substitutions
+indelNorm                                 2272000      82989234  transpositions
+indelNorm                                  427200       4244578  word first
+indelNorm                                  155200       4589564  word second
 jaccard                                  23816000      39856549  Cyrillic
 jaccard                                  16768000      30557707  Japanese and emoji
 jaccard                                  19040000      28633696  disjoint
@@ -176,7 +208,7 @@ unrestrictedDamerauLevenshtein             528000       1297845  single characte
 unrestrictedDamerauLevenshtein           23680000     147970995  substitutions
 unrestrictedDamerauLevenshtein           23776000     149376491  transpositions
 unrestrictedDamerauLevenshtein            1774400       8226174  word first
-unrestrictedDamerauLevenshtein             945600       7531388  word second
+unrestrictedDamerauLevenshtein             945600       7529403  word second
 unrestrictedDamerauLevenshteinNorm       23928000     141633887  Cyrillic
 unrestrictedDamerauLevenshteinNorm       13432000      59082042  Japanese and emoji
 unrestrictedDamerauLevenshteinNorm       15664000      62969180  disjoint
@@ -191,5 +223,5 @@ unrestrictedDamerauLevenshteinNorm       28148800     211660174  long disjoint
 unrestrictedDamerauLevenshteinNorm        1736000       4661543  single character
 unrestrictedDamerauLevenshteinNorm       25536000     152786733  substitutions
 unrestrictedDamerauLevenshteinNorm       25408000     153347867  transpositions
-unrestrictedDamerauLevenshteinNorm        2137600       9069146  word first
+unrestrictedDamerauLevenshteinNorm        2137600       9067225  word first
 unrestrictedDamerauLevenshteinNorm        1072000       7969969  word second
