@@ -32,30 +32,6 @@ The current version of the package implements:
 The Levenshtein variants also come with versions that take a cutoff and
 stop as soon as the distance must exceed it.
 
-## Comparison with the `edit-distance` package
-
-There is the
-[`edit-distance`](https://hackage.haskell.org/package/edit-distance) package
-whose scope overlaps with the scope of this package. The differences are:
-
-* `edit-distance` allows specifying costs for every operation when
-  calculating Levenshtein distance (insertion, deletion, substitution, and
-  transposition). This is rarely needed though in real-world applications,
-  IMO.
-
-* `edit-distance` only provides Levenshtein distance; `text-metrics` aims to
-  provide implementations of most string metric algorithms.
-
-* `edit-distance` works on `String`s, while `text-metrics` works on strict
-  `Text` values.
-
-## Implementation
-
-Although we originally used C for speed, currently all functions are pure
-Haskell tuned for performance. See [this blog
-post](https://markkarpov.com/post/migrating-text-metrics.html) for more
-info.
-
 ## Contribution
 
 Issues, bugs, and questions may be reported in [the GitHub issue tracker for
