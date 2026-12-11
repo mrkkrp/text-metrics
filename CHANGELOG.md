@@ -13,6 +13,12 @@
 * Added `sorensenDice`, the Sørensen-Dice coefficient. [PR
   68](https://github.com/mrkkrp/text-metrics/pull/68).
 
+* Added `overlapGrams`, `jaccardGrams`, and `sorensenDiceGrams`, which
+  compare the multisets of q-grams of their inputs rather than of
+  characters, padded at both ends so that two different texts shorter
+  than q do not compare as equal. [PR
+  68](https://github.com/mrkkrp/text-metrics/pull/68).
+
 * `jaro` and `jaroWinkler` now count transpositions as half the number of
   matching characters that are out of order, rounded down as in Winkler's
   `strcmp95`. They used to count every match that comes before an earlier

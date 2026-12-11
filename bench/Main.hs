@@ -28,6 +28,9 @@ main =
       metric "overlap" overlap,
       metric "jaccard" jaccard,
       metric "sorensenDice" sorensenDice,
+      metric "overlapGrams" (overlapGrams 2),
+      metric "jaccardGrams" (jaccardGrams 2),
+      metric "sorensenDiceGrams" (sorensenDiceGrams 2),
       metric "hamming" hamming,
       metric "jaro" jaro,
       metric "jaroWinkler" jaroWinkler

@@ -26,6 +26,8 @@ The current version of the package implements:
 * [Overlap coefficient](https://en.wikipedia.org/wiki/Overlap_coefficient)
 * [Jaccard similarity coefficient](https://en.wikipedia.org/wiki/Jaccard_index)
 * [Sørensen-Dice coefficient](https://en.wikipedia.org/wiki/Dice-S%C3%B8rensen_coefficient)
+* The overlap, Jaccard, and Sørensen-Dice coefficients of
+  [q-grams](https://en.wikipedia.org/wiki/N-gram)
 
 ## Comparison with the `edit-distance` package
 
